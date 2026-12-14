@@ -5,10 +5,13 @@ import LoadingButtonContent from "@/components/admin/LoadingButtonContent";
 import PaymentProofReviewCard from "@/components/admin/PaymentProofReviewCard";
 import { readJson, sendJson } from "@/components/admin/adminClientApi";
 import Toast from "@/components/Toast";
-import { getCurrentPeriod, addMonths } from "@/lib/depositUtils";
+import { getCurrentPeriod } from "@/lib/depositUtils";
+import {
+  START_PAYMENT_PERIOD, isValidPeriod, listPaymentPeriods,
+  getEffectiveStartPeriod, getPersonArrears,
+} from "@/lib/paymentPeriods.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-const START_PAYMENT_PERIOD = "2026-02";
 const PAYMENT_REMINDER_MESSAGE = [
   "Assalamu’alaikum bapak/ibu warga Amarta Residence 2 Blok E.",
   "",
@@ -18,10 +21,6 @@ const PAYMENT_REMINDER_MESSAGE = [
   "",
   "_Pesan ini dikirim secara otomatis._",
 ].join("\n");
-
-function isValidPeriod(period) {
-  return /^\d{4}-\d{2}$/.test(period);
-}
 
 function formatPeriod(period) {
   if (!period || period === "-") return "-";
@@ -33,36 +32,10 @@ function formatPeriod(period) {
   });
 }
 
-function getEffectiveStartPeriod(joinPeriod) {
-  if (!isValidPeriod(joinPeriod)) return "";
-  return joinPeriod < START_PAYMENT_PERIOD ? START_PAYMENT_PERIOD : joinPeriod;
-}
-
 function isDepositPaid(deposit, normalize) {
   return normalize(deposit.status).toLowerCase() === "paid"
     && normalize(deposit.paid_at) !== ""
     && normalize(deposit.payment_id) !== "";
-}
-
-// Returns unpaid past periods (before `untilPeriod`) for a person, derived from payments.
-function getPersonArrears(person, payments, untilPeriod, normalize) {
-  if (!person || !untilPeriod) return [];
-  const joinPeriod = normalize(person.join_date || "").slice(0, 7);
-  const start = joinPeriod && joinPeriod >= START_PAYMENT_PERIOD ? joinPeriod : START_PAYMENT_PERIOD;
-  const lastPast = addMonths(untilPeriod, -1);
-  const result = [];
-  let period = start;
-  while (period <= lastPast) {
-    const alreadyPaid = payments.some(
-      (item) =>
-        normalize(item.person_id) === normalize(person.id) &&
-        normalize(item.person_house) === normalize(person.house) &&
-        normalize(item.period).slice(0, 7) === period,
-    );
-    if (!alreadyPaid) result.push(period);
-    period = addMonths(period, 1);
-  }
-  return result;
 }
 
 function WakeLockInfo({ wakeLock }) {
@@ -312,7 +285,7 @@ function RecordPaymentPanel({
 
   const selectedResidents = useMemo(() => personal
     .filter((person) => selected.includes(person.id))
-    .sort((a, b) => a.house.localeCompare(b.house, undefined, { numeric: true })),
+    .sort((a, b) => normalize(a.house).localeCompare(normalize(b.house), undefined, { numeric: true })),
   [personal, selected]);
 
   function isPaidForPeriod(person, period) {
@@ -325,13 +298,7 @@ function RecordPaymentPanel({
   }
 
   const availablePaymentPeriods = useMemo(() => {
-    // Generate ALL periods from start to currentPeriod (inclusive).
-    const allPeriods = [];
-    let p = START_PAYMENT_PERIOD;
-    while (p <= currentPeriod) {
-      allPeriods.push(p);
-      p = addMonths(p, 1);
-    }
+    const allPeriods = listPaymentPeriods(START_PAYMENT_PERIOD, currentPeriod);
 
     // Keep only periods where at least one active person is eligible and unpaid.
     return allPeriods.filter((period) => personal
@@ -429,7 +396,7 @@ function RecordPaymentPanel({
           <div className="admin-house-list">
             {personal
               .filter((person) => person.active === "Y")
-              .sort((a, b) => a.house.localeCompare(b.house, undefined, { numeric: true }))
+              .sort((a, b) => normalize(a.house).localeCompare(normalize(b.house), undefined, { numeric: true }))
               .map((person) => {
                 const period = normalize(payment.period);
                 const joinPeriod = normalize(person.join_date).slice(0, 7);
