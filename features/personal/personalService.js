@@ -130,26 +130,58 @@ export async function createPersonal({ supabase, req, body }) {
   return { status: 200, body: { success: true } };
 }
 
+function parseWaivedPeriods(value) {
+  const normalized = normalize(value);
+  if (!normalized) return [];
+  try {
+    const parsed = JSON.parse(normalized);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((p) => normalize(p))
+      .filter((p) => /^\d{4}-\d{2}$/.test(p))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function formatWaivedPeriods(arr) {
+  return JSON.stringify(Array.isArray(arr) ? arr : []);
+}
+
 export async function updatePersonalFlag({ supabase, req, body }) {
   const id = normalize(body.id);
   const field = normalize(body.field);
-  const value = clean(body.value);
+  const rawValue = body.value;
 
-  if (!id || !["trash", "active"].includes(field)) {
+  if (!id) {
     return { status: 400, body: { error: "Data update tidak valid" } };
   }
 
-  if (value !== "Y" && value !== "N") {
-    return { status: 400, body: { error: "Nilai harus Y atau N" } };
+  let value;
+  let oldValue;
+
+  if (field === "waived_periods") {
+    value = formatWaivedPeriods(rawValue);
+    const current = await findPersonalById(supabase, id);
+    if (!current) {
+      return { status: 404, body: { error: "Data warga tidak ditemukan" } };
+    }
+    oldValue = formatWaivedPeriods(current.waived_periods || []);
+  } else if (["trash", "active"].includes(field)) {
+    value = clean(rawValue);
+    if (value !== "Y" && value !== "N") {
+      return { status: 400, body: { error: "Nilai harus Y atau N" } };
+    }
+    const current = await findPersonalById(supabase, id);
+    if (!current) {
+      return { status: 404, body: { error: "Data warga tidak ditemukan" } };
+    }
+    oldValue = normalize(current[field]);
+  } else {
+    return { status: 400, body: { error: "Field tidak didukung" } };
   }
 
-  const current = await findPersonalById(supabase, id);
-
-  if (!current) {
-    return { status: 404, body: { error: "Data warga tidak ditemukan" } };
-  }
-
-  const oldValue = normalize(current[field]);
   await updatePersonalField(supabase, id, field, value);
 
   await recordAdminActivity(req, {

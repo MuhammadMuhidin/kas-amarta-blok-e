@@ -1,11 +1,11 @@
 {
   "platform": "local",
   "branch": "development",
-  "commit": "c2c731f82be93cbe214cd8b4cffbd180fc155080",
-  "commitShort": "c2c731f",
-  "commitMessage": "Update fallback public kas URL to https://www.amarta-2-blok-e.my.id/kas",
+  "commit": "d933988e73d3a93eabf2195b388a130afa6f67d6",
+  "commitShort": "d933988",
+  "commitMessage": "chore: rename KWITANSI -> KUITANSI in JPG title & button label",
   "environment": "unknown",
   "deployId": "local",
   "deployUrl": "",
-  "buildTime": "2026-11-08T20:41:18.087Z"
+  "buildTime": "2026-12-14T06:07:36.133Z"
 }
