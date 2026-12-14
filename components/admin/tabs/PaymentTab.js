@@ -249,8 +249,22 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
   return (
     <section className="admin-selected-residents-card" aria-live="polite">
       <div className="admin-selected-residents-header">
-        <span>Selected houses:</span>
-        <strong>{selectedCount} {selectedCount === 1 ? "house" : "houses"}</strong>
+        <div className="admin-selected-residents-heading">
+          <span>Selected houses</span>
+          <strong>{selectedCount} {selectedCount === 1 ? "house" : "houses"}</strong>
+        </div>
+        {selectedCount > 0 && (
+          <button
+            type="button"
+            className={confirmingReset
+              ? "admin-selected-residents-reset admin-reset-confirm-btn"
+              : "admin-selected-residents-reset"}
+            disabled={loadingPayment || waiveSubmitting}
+            onClick={handleResetClick}
+          >
+            {confirmingReset ? "Confirm reset" : "Reset Selection"}
+          </button>
+        )}
       </div>
       {selectedCount > 0 ? (
         <ul className="admin-selected-residents-list">
@@ -259,22 +273,29 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
             const arrearsCount = arrears ? arrears.arrears.length : 0;
             return (
               <li key={person.id} className="admin-selected-residents-item">
-                {person.house} — {person.name}
+                <div className="admin-selected-residents-identity">
+                  <strong>{person.house}</strong> — {person.name}
+                </div>
                 {arrearsCount > 0 && (
                   <>
-                    <span className="admin-selected-residents-arrears">
-                      ({arrearsCount} tunggakan bulan lalu)
-                    </span>
+                    <div className="admin-selected-residents-arrears">
+                      Tunggakan {arrearsCount} bulan
+                    </div>
                     <button
                       type="button"
-                      className="admin-small-btn"
-                      disabled={loadingPayment}
+                      className="admin-selected-residents-waive"
+                      disabled={loadingPayment || waiveSubmitting}
                       onClick={() => openWaiveModal(person, arrears.arrears)}
-                      title="Bebaskan tunggakan"
-                      style={styles.waiveBtnInline}
                       aria-label={`Bebaskan tunggakan ${person.house}`}
                     >
-                      Bebaskan
+                      <svg className="admin-selected-residents-waive-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+                        <path d="m9 12 2 2 4-4" />
+                      </svg>
+                      <span className="admin-selected-residents-waive-copy">
+                        <strong>Bebaskan</strong>
+                        <span>Bebaskan tunggakan terpilih</span>
+                      </span>
                     </button>
                   </>
                 )}
@@ -285,20 +306,6 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
       ) : (
         <div className="admin-selected-residents-empty">
           The names of the selected residents will appear here.
-        </div>
-      )}
-      {selectedCount > 0 && (
-        <div className="admin-selected-residents-actions">
-          <button
-            type="button"
-            className={confirmingReset
-              ? "admin-small-btn admin-reset-confirm-btn"
-              : "admin-small-btn"}
-            disabled={loadingPayment}
-            onClick={handleResetClick}
-          >
-            {confirmingReset ? "Click again to confirm reset" : "Reset Selection"}
-          </button>
         </div>
       )}
 
@@ -1003,18 +1010,5 @@ const styles = {
     fontWeight: 700,
     minWidth: 140,
     minHeight: 48,
-  },
-  waiveBtnInline: {
-    padding: "8px 14px",
-    borderRadius: 8,
-    fontSize: 13,
-    fontWeight: 600,
-    minHeight: 40,
-    minWidth: 88,
-    background: "var(--admin-primary)",
-    color: "var(--admin-primary-text, white)",
-    border: "none",
-    cursor: "pointer",
-    transition: "opacity 0.15s, transform 0.1s",
   },
 };
