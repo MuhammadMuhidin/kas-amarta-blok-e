@@ -195,7 +195,7 @@ function PaymentReminderCard({ sendingReminder, showPreview, setShowPreview, sen
   );
 }
 
-function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, arrearsByHouse, personal, payments, normalize, onWaiveArrears }) {
+function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, arrearsByHouse, personal, payments, normalize, onWaiveArrears, showToast }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [waiveModal, setWaiveModal] = useState(null); // { person, arrears, checkedPeriods, reason, reasonError }
   const selectedCount = selectedResidents.length;
@@ -255,9 +255,10 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
     if (!checkedPeriods?.length) return;
     try {
       await onWaiveArrears(person.id, checkedPeriods, reason.trim());
+      showToast("success", `Tunggakan ${checkedPeriods.length} periode dibebaskan untuk ${person.house}`);
       closeWaiveModal();
     } catch (err) {
-      alert(err.message || "Gagal membebaskan tunggakan");
+      showToast("error", err.message || "Gagal membebaskan tunggakan");
     }
   }
 
@@ -647,6 +648,7 @@ function RecordPaymentPanel({
             payments={payments}
             normalize={normalize}
             onWaiveArrears={handleWaiveArrears}
+            showToast={showToast}
           />
           {loadingPayment && <PaymentProgressBar progress={paymentProgress} />}
           <button className="admin-btn" disabled={disabled}>
