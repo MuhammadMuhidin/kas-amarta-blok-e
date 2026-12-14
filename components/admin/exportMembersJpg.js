@@ -654,7 +654,7 @@ export async function downloadSinglePaymentReceiptMinimalist({
   // Kalkulasi tinggi dinamis yang presisi (termasuk kondisi jika ada ID Bukti)
   const height = padding * 2 + 
     16 + 20 + 26 + 32 + // Area Header
-    (42 + (hasProofId ? 42 : 0) + 24) + // Area Referensi (Struktur bersusun dinamis) + Garis
+    (66 + (hasProofId ? 42 : 0) + 24) + // Area Referensi (Struktur bersusun dinamis) + Garis
     18 + 26 + 24 +      // Area Rumah + Garis
     24 + (hasTrash ? 40 : 0) + // Area Iuran
     24 + 32 +           // Area Garis Tebal + Total
@@ -746,22 +746,33 @@ export async function downloadSinglePaymentReceiptMinimalist({
   // Baris 1: ID Pembayaran & Status Badge
   drawText(ctx, "ID Pembayaran", contentX, y, headerFont, muted);
   drawText(ctx, "Status", contentRightX, y, headerFont, muted, "right");
-  y += 18;
+  y += 22;
 
-  if (hasPaymentId) drawText(ctx, clean(paymentId), contentX, y, monoDataFont, dark);
-  
-  // Status Badge di sisi kanan
+  // Keep the pill below the label, and center the visible glyphs within it.
   const statusText = "✓ LUNAS";
   ctx.font = boldDataFont;
-  const badgeW = Math.ceil(ctx.measureText(statusText).width) + 24;
-  const badgeH = 26;
-  const badgeY = y - 5; 
+  const metrics = ctx.measureText(statusText);
+  const badgeW = Math.ceil(metrics.width) + 28;
+  const ascent = Number.isFinite(metrics.actualBoundingBoxAscent) ? metrics.actualBoundingBoxAscent : 11;
+  const descent = Number.isFinite(metrics.actualBoundingBoxDescent) ? metrics.actualBoundingBoxDescent : 3;
+  const badgeH = Math.max(30, Math.ceil(ascent + descent) + 14);
+  const badgeY = y;
   const badgeX = contentRightX - badgeW;
-  
-  fillRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 13, greenBg, emerald, 1);
-  drawCenteredText(ctx, statusText, badgeX + badgeW / 2, badgeY + badgeH / 2, boldDataFont, emerald);
-  
-  y += 24;
+
+  if (hasPaymentId) {
+    drawText(ctx, clean(paymentId), contentX, badgeY + (badgeH - 13) / 2, monoDataFont, dark);
+  }
+
+  fillRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, badgeH / 2, greenBg, emerald, 1);
+  ctx.save();
+  ctx.font = boldDataFont;
+  ctx.fillStyle = emerald;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(statusText, badgeX + badgeW / 2, badgeY + (badgeH + ascent - descent) / 2);
+  ctx.restore();
+
+  y = badgeY + badgeH + 8;
 
   // Baris 2: ID Bukti (Hanya dirender jika ada, diletakkan di baris baru agar bebas tabrakan)
   if (hasProofId) {
