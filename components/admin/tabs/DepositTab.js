@@ -1,5 +1,6 @@
 "use client";
 
+import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import LoadingButtonContent from "@/components/admin/LoadingButtonContent";
 import PersonSearchBox from "@/components/admin/PersonSearchBox";
 import modalStyles from "@/components/admin/AdminModal.module.css";
@@ -213,6 +214,7 @@ export default function DepositTab({
 
   function resolveDepositStatus(deposit) {
     if (hasPaymentForDeposit(deposit)) return "paid";
+    if (isWaivedPeriod(activePersons.find((person) => person.id === deposit.person_id), deposit.period)) return "waived";
     return getDepositStatus(deposit);
   }
 
@@ -638,7 +640,7 @@ function BookingList({
             const isPaying = payingDepositId === deposit.id;
             const canPay = status === "pending";
             const buttonText =
-              status === "paid" ? "Paid" : status === "waiting" ? "Waiting" : status === "missed" ? "Unpaid" : "Pay Now";
+              status === "paid" ? "Paid" : status === "waived" ? "Waived" : status === "waiting" ? "Waiting" : status === "missed" ? "Unpaid" : "Pay Now";
 
             return (
               <tr

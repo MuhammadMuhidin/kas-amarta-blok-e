@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const DEFAULT_PAYMENT_REMINDER_MESSAGE = [
   "Assalamu’alaikum bapak/ibu warga Amarta Residence 2 Blok E.",
   "",
-  "Izin mengingatkan bahwa pembayaran kas dan sampah bulan ini jatuh tempo hari ini. Bagi bapak/ibu yang belum melakukan pembayaran, mohon dapat segera melakukan pembayaran.",
+  "Izin mengingatkan bahwa pembayaran kas dan sampah bulan ini jatuh tempo hari ini. Bagi bapak/ibu yang masih memiliki kewajiban pembayaran (tidak termasuk periode yang telah dibebaskan), mohon dapat segera melakukan pembayaran.",
   "",
   "Terima kasih 🙏",
   "",

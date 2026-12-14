@@ -1,5 +1,6 @@
 "use client";
 
+import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import { useEffect, useState } from "react";
 import { readJson, sendJson } from "@/components/admin/adminClientApi";
 
@@ -118,7 +119,7 @@ export default function useAdminPaymentActions({
     if (loadingPayment) return;
 
     const person = personal.find((item) => item.id === id);
-    if (!person || isHousePaidForPeriod(person)) return;
+    if (!person || isHousePaidForPeriod(person) || isWaivedPeriod(person, payment.period)) return;
 
     setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   }
@@ -146,6 +147,10 @@ export default function useAdminPaymentActions({
       return;
     }
 
+    if (selected.some((id) => isWaivedPeriod(personal.find((person) => person.id === id), payment.period))) {
+      showPopup("A selected payment period has been waived. Reset the selection.", "error");
+      return;
+    }
     const bulkBatchId = createBulkBatchId(payment.period);
 
     setLoadingPayment(true);

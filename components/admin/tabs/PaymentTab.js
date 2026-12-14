@@ -8,14 +8,14 @@ import Toast from "@/components/Toast";
 import { getCurrentPeriod } from "@/lib/depositUtils";
 import {
   START_PAYMENT_PERIOD, isValidPeriod, listPaymentPeriods,
-  getEffectiveStartPeriod, getPersonArrears,
+  getEffectiveStartPeriod, getPersonArrears, isWaivedPeriod,
 } from "@/lib/paymentPeriods.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const PAYMENT_REMINDER_MESSAGE = [
   "Assalamu’alaikum bapak/ibu warga Amarta Residence 2 Blok E.",
   "",
-  "Izin mengingatkan bahwa pembayaran kas dan sampah bulan ini jatuh tempo hari ini. Bagi bapak/ibu yang belum melakukan pembayaran, mohon dapat segera melakukan pembayaran.",
+  "Izin mengingatkan bahwa pembayaran kas dan sampah bulan ini jatuh tempo hari ini. Bagi bapak/ibu yang masih memiliki kewajiban pembayaran (tidak termasuk periode yang telah dibebaskan), mohon dapat segera melakukan pembayaran.",
   "",
   "Terima kasih 🙏",
   "",
@@ -453,9 +453,10 @@ function RecordPaymentPanel({
 }) {
   const currentPeriod = getCurrentPeriod();
   const pendingCurrentDeposits = useMemo(() => deposits.filter((deposit) => (
-    normalize(deposit.period) === currentPeriod
+    !isWaivedPeriod(personal.find((person) => person.id === deposit.person_id), deposit.period)
+      && normalize(deposit.period) === currentPeriod
       && !isDepositPaid(deposit, normalize)
-  )), [deposits, currentPeriod, normalize]);
+  )), [deposits, currentPeriod, normalize, personal]);
 
   const selectedResidents = useMemo(() => personal
     .filter((person) => selected.includes(person.id))
@@ -482,6 +483,7 @@ function RecordPaymentPanel({
         const effectiveStartPeriod = getEffectiveStartPeriod(joinPeriod);
         return isValidPeriod(effectiveStartPeriod)
           && period >= effectiveStartPeriod
+          && !isWaivedPeriod(person, period)
           && !isPaidForPeriod(person, period);
       }));
   }, [personal, payments, currentPeriod, normalize]);
@@ -496,6 +498,7 @@ function RecordPaymentPanel({
         const effectiveStartPeriod = getEffectiveStartPeriod(joinPeriod);
         return isValidPeriod(effectiveStartPeriod)
           && period >= effectiveStartPeriod
+          && !isWaivedPeriod(person, period)
           && !isPaidForPeriod(person, period);
       }).length;
       map.set(period, count);
@@ -592,7 +595,8 @@ function RecordPaymentPanel({
                 const effectiveStartPeriod = getEffectiveStartPeriod(joinPeriod);
                 const alreadyPaid = isHousePaidForPeriod(person);
                 const notJoined = period && effectiveStartPeriod && period < effectiveStartPeriod;
-                const disabledChip = loadingPayment || alreadyPaid || notJoined;
+                const waived = isWaivedPeriod(person, period);
+                const disabledChip = loadingPayment || alreadyPaid || waived || notJoined;
                 const chipClass = [
                   "admin-checkbox-chip",
                   selected.includes(person.id) ? "admin-checkbox-chip-active" : "",
@@ -602,6 +606,7 @@ function RecordPaymentPanel({
                   ? "Bulk payment is being processed"
                   : alreadyPaid
                     ? "Already paid for this period"
+                    : waived ? "Payment waived for this period"
                     : notJoined
                       ? "Not joined yet for this period"
                       : "";
@@ -611,13 +616,14 @@ function RecordPaymentPanel({
                     <input
                       type="checkbox"
                       className="admin-checkbox-input"
-                      checked={selected.includes(person.id)}
+                      checked={selected.includes(person.id) && !waived}
                       disabled={disabledChip}
                       onChange={() => toggleHouse(person.id)}
                     />
                     <div className="admin-house-chip-content">
                       <div className="admin-house-chip-house">{person.house}</div>
                       {alreadyPaid && <div className="admin-house-chip-paid">Paid</div>}
+                      {waived && !alreadyPaid && <div className="admin-house-chip-paid">Waived</div>}
                       {notJoined && <div className="admin-house-chip-paid">Not joined</div>}
                     </div>
                   </label>
