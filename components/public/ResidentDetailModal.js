@@ -51,19 +51,18 @@ export default function ResidentDetailModal({
   onSubmitted,
   onClose,
 }) {
-  if (!resident) return null;
-
   const canUpload = canUploadPaymentProof(resident);
   const helperText = getProofHelperText(resident);
-  const showUploadSection = !resident.paid && !resident.waived && !resident.notApplicable;
+  const showUploadSection = resident && !resident.paid && !resident.waived && !resident.notApplicable;
 
   // Receipt data untuk kuitansi
-  const { receiptData, isLoading } = usePaymentReceipt({
+  const { receiptData, isLoading, error: receiptError, retry: retryReceipt } = usePaymentReceipt({
     resident,
     selectedPeriod,
     payments,
-    paymentConfirmations,
   });
+
+  if (!resident) return null;
 
   const handleDownloadReceipt = async () => {
     if (!receiptData || isLoading) return;
@@ -75,8 +74,7 @@ export default function ResidentDetailModal({
         cashAmount: receiptData.cashAmount,
         trashAmount: receiptData.trashAmount,
         totalAmount: receiptData.totalAmount,
-        approvedBy: receiptData.approvedBy,
-        approvedAt: receiptData.approvedAt,
+        receiptNo: receiptData.receiptNo,
         paymentId: receiptData.paymentId,
         proofId: receiptData.proofId,
         fileName: receiptData.fileName,
@@ -109,11 +107,11 @@ export default function ResidentDetailModal({
           </div>
         </div>
 
-        {resident.paid && receiptData && (
+        {resident.paid && !resident.waived && !resident.notApplicable && (
           <button
             type="button"
-            onClick={handleDownloadReceipt}
-            disabled={isLoading}
+            onClick={receiptError ? retryReceipt : handleDownloadReceipt}
+            disabled={isLoading || (!receiptData && !receiptError)}
             style={{
               width: "100%",
               padding: "14px 16px",
@@ -133,9 +131,11 @@ export default function ResidentDetailModal({
               opacity: isLoading ? 0.7 : 1,
             }}
           >
-            {isLoading ? "⏳ Memuat data..." : "🧾 Unduh Kuitansi"}
+            {isLoading ? "Memuat data kuitansi..." : receiptError ? "Coba Lagi" : "Unduh Kuitansi"}
           </button>
         )}
+
+        {receiptError && <p role="alert" style={{ color: "#b91c1c", fontSize: 13, margin: "8px 0" }}>{receiptError}</p>}
 
         {showUploadSection && (
           <div className="resident-section">

@@ -1,3 +1,4 @@
+import { formatReceiptPeriod, formatReceiptDownloadTime } from "@/lib/public/paymentReceipt.mjs";
 const DEFAULT_WIDTH = 1080;
 const DEFAULT_MIN_HEIGHT = 1200;
 const DEFAULT_EXPORT_SCALE = 2;
@@ -625,7 +626,7 @@ export async function shareArrearsJpgMinimalist({
 }
 
 export async function downloadSinglePaymentReceiptMinimalist({
-  title = "KUITANSI PEMBAYARAN KAS",
+  title = "KUITANSI PEMBAYARAN IURAN",
   subtitle = "AMARTA RESIDENCE 2 BLOK E",
   period = "",
   house = "",
@@ -633,8 +634,7 @@ export async function downloadSinglePaymentReceiptMinimalist({
   cashAmount = 0,
   trashAmount = 0,
   totalAmount = 0,
-  approvedBy = "admin",
-  approvedAt = "",
+  receiptNo = "",
   paymentId = "",
   proofId = "",
   fileName = "kuitansi.jpg",
@@ -658,8 +658,8 @@ export async function downloadSinglePaymentReceiptMinimalist({
     18 + 26 + 24 +      // Area Rumah + Garis
     24 + (hasTrash ? 40 : 0) + // Area Iuran
     24 + 32 +           // Area Garis Tebal + Total
-    18 + 20 + (approvedAt ? 20 : 0) + 24 + // Area Approval
-    18 + 18;            // Area Footer
+    18 + 36 + 24 + // Area penerbit dan waktu unduh
+    18 + 18 + 16;       // Area Footer
 
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -690,7 +690,7 @@ export async function downloadSinglePaymentReceiptMinimalist({
   const sansFont = "Arial, Helvetica, sans-serif";
   const monoFont = "'SF Mono', Monaco, Consolas, 'Courier New', monospace";
   
-  const titleFont = `800 20px ${sansFont}`;
+  const titleFont = `800 18px ${sansFont}`;
   const subtitleFont = `600 13px ${sansFont}`;
   const periodFont = `500 13px ${sansFont}`;
   const headerFont = `600 11px ${sansFont}`;
@@ -738,7 +738,7 @@ export async function downloadSinglePaymentReceiptMinimalist({
   drawCenteredText(ctx, title, width / 2, y, titleFont, dark);
   y += 26;
 
-  const periodDisplay = formatPeriod(period);
+  const periodDisplay = formatReceiptPeriod(period);
   drawCenteredText(ctx, `Periode: ${periodDisplay}`, width / 2, y, periodFont, emerald);
   y += 32;
 
@@ -774,8 +774,8 @@ export async function downloadSinglePaymentReceiptMinimalist({
   drawDashedSep(24);
 
   // ==================== RUMAH / TANGGAL TABLE ====================
-  drawText(ctx, "Rumah", contentX, y, headerFont, muted);
-  drawText(ctx, "Tanggal Bayar", contentRightX, y, headerFont, muted, "right");
+  drawText(ctx, "Nomor Rumah", contentX, y, headerFont, muted);
+  drawText(ctx, "Tanggal Pembayaran", contentRightX, y, headerFont, muted, "right");
   y += 18;
 
   drawText(ctx, clean(house) || "-", contentX, y, boldDataFont, dark);
@@ -802,32 +802,25 @@ export async function downloadSinglePaymentReceiptMinimalist({
   drawText(ctx, money(totalAmount), contentRightX, y, totalFont, emerald, "right");
   y += 32;
 
-  // ==================== APPROVAL SECTION ====================
-  drawText(ctx, "Disetujui oleh:", contentX, y, headerFont, muted);
-  drawText(ctx, "Dicetak pada:", contentRightX, y, headerFont, muted, "right");
+  // Issuer is the system, not an inferred payment reviewer.
+  drawDashedSep(16);
+  drawText(ctx, "Diterbitkan oleh", contentX, y, headerFont, muted);
+  drawText(ctx, "Diunduh pada", contentRightX, y, headerFont, muted, "right");
   y += 18;
-  
-  drawText(ctx, clean(approvedBy) || "Admin", contentX, y, boldDataFont, dark);
-  
-  const now = new Date();
-  const idDate = now.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-  const idTime = now.toLocaleTimeString("id-ID", { hour: '2-digit', minute:'2-digit' }).replace(':', '.');
-  drawText(ctx, `${idDate}, ${idTime}`, contentRightX, y, dataFont, dark, "right");
-  y += 20;
-  
-  if (approvedAt) {
-    drawText(ctx, clean(approvedAt), contentX, y, dataFont, muted);
-    y += 20;
+  drawText(ctx, "Sistem Kas Amarta", contentX, y, boldDataFont, dark);
+  const downloadedAt = formatReceiptDownloadTime();
+  const [downloadDate, downloadTime] = downloadedAt.split(", ");
+  drawText(ctx, downloadDate, contentRightX, y, dataFont, dark, "right");
+  y += 17;
+  drawText(ctx, downloadTime || "", contentRightX, y, dataFont, dark, "right");
+  y += 28;
+
+  drawCenteredText(ctx, "Dokumen ini diterbitkan secara elektronik.", width / 2, y, footerFont, muted);
+  y += 18;
+  const receiptReference = receiptNo || (paymentId ? `KWT-${paymentId}-${period.replace("-", "")}` : "");
+  if (receiptReference) {
+    drawCenteredText(ctx, `No. Kuitansi: ${receiptReference}`, width / 2, y, footerFont, muted);
   }
-
-  y += 24;
-
-  // ==================== FOOTER ====================
-  drawCenteredText(ctx, "Dokumen ini diterbitkan otomatis oleh Sistem Kas Amarta", width / 2, y, footerFont, muted);
-  y += 16;
-
-  const idDisplay = fileName.replace(/\.jpg$/i, "");
-  drawCenteredText(ctx, `Ref: ${idDisplay}`, width / 2, y, footerFont, muted);
 
   const blob = await canvasToBlob(canvas, "image/jpeg", 1.0);
   downloadBlob(blob, fileName);

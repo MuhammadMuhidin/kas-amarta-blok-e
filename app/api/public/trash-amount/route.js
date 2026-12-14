@@ -20,13 +20,18 @@ export async function GET(req) {
       .from(TRASH_TABLE)
       .select("amount")
       .eq("payment_id", paymentId)
-      .limit(1);
+      .limit(2);
 
     if (error) {
       throw new Error("Gagal membaca data sampah");
     }
 
-    const trashAmount = data?.[0] ? Number(data[0].amount) || 0 : 0;
+    if ((data?.length || 0) > 1) throw new Error("Duplikasi data iuran sampah");
+    const rawAmount = data?.[0]?.amount;
+    if (data?.length && (rawAmount == null || String(rawAmount).trim() === "" || !Number.isFinite(Number(rawAmount)) || Number(rawAmount) < 0)) {
+      throw new Error("Nominal iuran sampah tidak valid");
+    }
+    const trashAmount = data?.length ? Number(rawAmount) : 0;
 
     return Response.json({
       ok: true,
