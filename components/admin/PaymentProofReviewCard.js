@@ -238,11 +238,12 @@ export default function PaymentProofReviewCard({ onReviewed, onToast }) {
                 <button
                   type="button"
                   className="admin-small-btn"
-                  disabled={Boolean(processingId)}
+                  disabled={Boolean(processingId) || proof.can_approve === false}
+                  title={proof.waived ? "Payment period has been waived" : undefined}
                   onClick={() => reviewProof(proof, "approve")}
                 >
                   <LoadingButtonContent loading={processingId === `approve:${proof.id}`} loadingText="Approving...">
-                    Approve
+                    {proof.waived ? "Waived" : "Approve"}
                   </LoadingButtonContent>
                 </button>
                 <button

@@ -1,4 +1,5 @@
 import { dbTable } from "@/lib/dbTable";
+import { normalizeWaivedPeriods } from "@/lib/paymentPeriods.mjs";
 
 const PERSONAL_TABLE = dbTable("personal");
 
@@ -10,13 +11,14 @@ export function mapPersonal(row) {
     trash: row.trash,
     active: row.active,
     join_date: row.join_date,
+    waived_periods: normalizeWaivedPeriods(row.waived_periods),
   };
 }
 
 export async function listPersonal(supabase) {
   const { data: rows, error } = await supabase
     .from(PERSONAL_TABLE)
-    .select("id,house,name,trash,active,join_date");
+    .select("id,house,name,trash,active,join_date,waived_periods");
 
   if (error) {
     throw new Error("Gagal membaca data warga");
@@ -38,7 +40,7 @@ export async function insertPersonal(supabase, payload) {
 export async function listActiveMembers(supabase) {
   const { data: rows, error } = await supabase
     .from(PERSONAL_TABLE)
-    .select("id,house,name,trash,active,join_date")
+    .select("id,house,name,trash,active,join_date,waived_periods")
     .eq("active", "Y");
 
   if (error) {
@@ -51,7 +53,7 @@ export async function listActiveMembers(supabase) {
 export async function findPersonalById(supabase, id) {
   const { data: rows, error } = await supabase
     .from(PERSONAL_TABLE)
-    .select("id,house,name,trash,active,join_date")
+    .select("id,house,name,trash,active,join_date,waived_periods")
     .eq("id", id)
     .limit(1);
 

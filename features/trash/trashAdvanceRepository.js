@@ -7,7 +7,7 @@ const TRASH_TABLE = dbTable("trash");
 
 export async function loadTrashAdvanceData(supabase) {
   const [personalRes, paymentRes, trashRes, cashflowRes] = await Promise.all([
-    supabase.from(PERSONAL_TABLE).select("id,house,name,trash,active,join_date"),
+    supabase.from(PERSONAL_TABLE).select("id,house,name,trash,active,join_date,waived_periods"),
     supabase.from(PAYMENT_TABLE).select("id,person_id,person_house,person_name,period,amount,date"),
     supabase.from(TRASH_TABLE).select("id,payment_id,amount,date"),
     supabase.from(CASHFLOW_TABLE).select("id,payment_id,type,amount,note,date,receipt_url"),

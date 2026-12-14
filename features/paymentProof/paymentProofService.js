@@ -1,3 +1,4 @@
+import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import { getAppConfig } from "@/lib/appConfig";
 import { getIntegrationConfigString } from "@/lib/integrationConfig";
 import { generateId } from "@/lib/id";
@@ -168,6 +169,10 @@ export async function submitPaymentProof({ supabase, formData }) {
     return { status: 404, body: { error: "Rumah tidak ditemukan atau tidak aktif" } };
   }
 
+  if (isWaivedPeriod(member, period)) {
+    return { status: 409, body: { error: "Periode ini telah dibebaskan" } };
+  }
+
   if (!isJoinedByPeriod(member, period)) {
     return { status: 400, body: { error: "Rumah belum bergabung pada periode ini" } };
   }
@@ -243,7 +248,7 @@ export async function listAdminPaymentProofs({ supabase, searchParams }) {
   const enrichedProofs = await Promise.all(
     proofs.map(async (proof) => {
       const member = await findActiveMemberById(supabase, proof.person_id).catch(() => null);
-      return withPaymentVerificationBreakdown(proof, member, appConfig);
+      return { ...withPaymentVerificationBreakdown(proof, member, appConfig), waived: isWaivedPeriod(member, proof.period), can_approve: Boolean(member) && !isWaivedPeriod(member, proof.period) };
     }),
   );
 
@@ -270,6 +275,10 @@ export async function approvePaymentProof({
     return { status: 409, body: { error: "Bukti pembayaran sudah diproses" } };
   }
 
+  const member = await findActiveMemberById(supabase, proof.person_id);
+  if (!member || isWaivedPeriod(member, proof.period)) {
+    return { status: 409, body: { error: "Warga tidak aktif atau periode telah dibebaskan" } };
+  }
   const existingPayment = await findPaymentByPersonPeriod(supabase, {
     personId: proof.person_id,
     house: proof.person_house,

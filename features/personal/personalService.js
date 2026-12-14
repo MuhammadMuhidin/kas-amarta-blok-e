@@ -1,4 +1,7 @@
+import { listPaymentsByPeriod } from "@/features/payment/paymentRepository";
+import { getCurrentPeriod } from "@/lib/depositUtils";
 import { generateId } from "@/lib/id";
+import { prepareWaiver, hasRecordedPayment, getEffectiveStartPeriod } from "@/lib/paymentPeriods.mjs";
 import { recordAdminActivity } from "@/lib/adminActivity";
 import {
   findPersonalById,
@@ -133,23 +136,43 @@ export async function createPersonal({ supabase, req, body }) {
 export async function updatePersonalFlag({ supabase, req, body }) {
   const id = normalize(body.id);
   const field = normalize(body.field);
-  const value = clean(body.value);
+  const rawValue = body.value;
 
-  if (!id || !["trash", "active"].includes(field)) {
-    return { status: 400, body: { error: "Data update tidak valid" } };
-  }
-
-  if (value !== "Y" && value !== "N") {
-    return { status: 400, body: { error: "Nilai harus Y atau N" } };
+  if (!id) return { status: 400, body: { error: "Data update tidak valid" } };
+  if (!["trash", "active", "waived_periods"].includes(field)) {
+    return { status: 400, body: { error: "Field tidak didukung" } };
   }
 
   const current = await findPersonalById(supabase, id);
+  if (!current) return { status: 404, body: { error: "Data warga tidak ditemukan" } };
 
-  if (!current) {
-    return { status: 404, body: { error: "Data warga tidak ditemukan" } };
+  let value;
+  let oldValue;
+  let auditDetails = {};
+  if (field === "waived_periods") {
+    const waiver = prepareWaiver(current.waived_periods, rawValue, body.reason);
+    if (waiver.error) return { status: 400, body: { error: waiver.error } };
+    const start = getEffectiveStartPeriod(normalize(current.join_date).slice(0, 7));
+    const now = getCurrentPeriod();
+    if (!start || waiver.periods.some((period) => period < start || period > now)) {
+      return { status: 400, body: { error: "Periode pembebasan di luar masa iuran warga" } };
+    }
+    for (const period of waiver.periods) {
+      const payments = await listPaymentsByPeriod(supabase, period);
+      if (hasRecordedPayment(current, payments, period)) {
+        return { status: 409, body: { error: `Periode ${period} sudah lunas dan tidak dapat dibebaskan` } };
+      }
+    }
+    ({ value, oldValue } = waiver);
+    auditDetails = { reason: waiver.reason, waived_periods: waiver.periods };
+  } else {
+    value = clean(rawValue);
+    if (value !== "Y" && value !== "N") {
+      return { status: 400, body: { error: "Nilai harus Y atau N" } };
+    }
+    oldValue = normalize(current[field]);
   }
 
-  const oldValue = normalize(current[field]);
   await updatePersonalField(supabase, id, field, value);
 
   await recordAdminActivity(req, {
@@ -164,16 +187,9 @@ export async function updatePersonalFlag({ supabase, req, body }) {
       new_value: value,
       house: current.house || null,
       name: current.name || null,
+      ...auditDetails,
     },
   });
 
-  return {
-    status: 200,
-    body: {
-      ok: true,
-      id,
-      field,
-      value,
-    },
-  };
+  return { status: 200, body: { ok: true, id, field, value } };
 }

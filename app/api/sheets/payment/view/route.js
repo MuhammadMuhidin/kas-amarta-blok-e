@@ -1,3 +1,4 @@
+import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import { NextResponse } from "next/server";
 import { isAdmin, unauthorized } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
@@ -47,7 +48,7 @@ export async function GET(req) {
       ...person,
       paymentStatus: paidKeys.has(normalize(person.house)) || paidKeys.has(normalize(person.id))
         ? "Paid"
-        : "Unpaid",
+        : isWaivedPeriod(person, period) ? "Waived" : "Unpaid",
     }));
 
     let filtered = withStatus;

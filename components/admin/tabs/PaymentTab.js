@@ -5,64 +5,41 @@ import LoadingButtonContent from "@/components/admin/LoadingButtonContent";
 import PaymentProofReviewCard from "@/components/admin/PaymentProofReviewCard";
 import { readJson, sendJson } from "@/components/admin/adminClientApi";
 import Toast from "@/components/Toast";
-import { getCurrentPeriod, addMonths } from "@/lib/depositUtils";
+import { getCurrentPeriod } from "@/lib/depositUtils";
+import {
+  START_PAYMENT_PERIOD, isValidPeriod, listPaymentPeriods,
+  getEffectiveStartPeriod, getPersonArrears, isWaivedPeriod,
+} from "@/lib/paymentPeriods.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-const START_PAYMENT_PERIOD = "2026-02";
 const PAYMENT_REMINDER_MESSAGE = [
   "Assalamu’alaikum bapak/ibu warga Amarta Residence 2 Blok E.",
   "",
-  "Izin mengingatkan bahwa pembayaran kas dan sampah bulan ini jatuh tempo hari ini. Bagi bapak/ibu yang belum melakukan pembayaran, mohon dapat segera melakukan pembayaran.",
+  "Izin mengingatkan bahwa pembayaran kas dan sampah bulan ini jatuh tempo hari ini. Bagi bapak/ibu yang masih memiliki kewajiban pembayaran (tidak termasuk periode yang telah dibebaskan), mohon dapat segera melakukan pembayaran.",
   "",
   "Terima kasih 🙏",
   "",
   "_Pesan ini dikirim secara otomatis._",
 ].join("\n");
 
-function isValidPeriod(period) {
-  return /^\d{4}-\d{2}$/.test(period);
-}
-
 function formatPeriod(period) {
   if (!period || period === "-") return "-";
-  const normalized = String(period).slice(0, 7);
-  if (!isValidPeriod(normalized)) return period;
-  return new Date(`${normalized}-01`).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
-}
-
-function getEffectiveStartPeriod(joinPeriod) {
-  if (!isValidPeriod(joinPeriod)) return "";
-  return joinPeriod < START_PAYMENT_PERIOD ? START_PAYMENT_PERIOD : joinPeriod;
+  try {
+    const normalized = String(period).slice(0, 7);
+    if (!isValidPeriod(normalized)) return String(period);
+    return new Date(`${normalized}-01`).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+    });
+  } catch {
+    return String(period);
+  }
 }
 
 function isDepositPaid(deposit, normalize) {
   return normalize(deposit.status).toLowerCase() === "paid"
     && normalize(deposit.paid_at) !== ""
     && normalize(deposit.payment_id) !== "";
-}
-
-// Returns unpaid past periods (before `untilPeriod`) for a person, derived from payments.
-function getPersonArrears(person, payments, untilPeriod, normalize) {
-  if (!person || !untilPeriod) return [];
-  const joinPeriod = normalize(person.join_date || "").slice(0, 7);
-  const start = joinPeriod && joinPeriod >= START_PAYMENT_PERIOD ? joinPeriod : START_PAYMENT_PERIOD;
-  const lastPast = addMonths(untilPeriod, -1);
-  const result = [];
-  let period = start;
-  while (period <= lastPast) {
-    const alreadyPaid = payments.some(
-      (item) =>
-        normalize(item.person_id) === normalize(person.id) &&
-        normalize(item.person_house) === normalize(person.house) &&
-        normalize(item.period).slice(0, 7) === period,
-    );
-    if (!alreadyPaid) result.push(period);
-    period = addMonths(period, 1);
-  }
-  return result;
 }
 
 function WakeLockInfo({ wakeLock }) {
@@ -192,8 +169,11 @@ function PaymentReminderCard({ sendingReminder, showPreview, setShowPreview, sen
   );
 }
 
-function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, arrearsByHouse }) {
+function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, arrearsByHouse, personal, payments, normalize, onWaiveArrears, showToast }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [waiveSubmitting, setWaiveSubmitting] = useState(false);
+  const waiveSubmittingRef = useRef(false);
+  const [waiveModal, setWaiveModal] = useState(null); // { person, arrears, checkedPeriods, reason, reasonError }
   const selectedCount = selectedResidents.length;
 
   useEffect(() => {
@@ -216,6 +196,56 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
     setConfirmingReset(false);
   }
 
+  function openWaiveModal(person, arrears) {
+    if (!person || !arrears?.length) return;
+    setWaiveModal({
+      person: { id: person.id, house: person.house, name: person.name },
+      arrears: Array.isArray(arrears) ? arrears : [],
+      checkedPeriods: Array.isArray(arrears) ? arrears : [],
+      reason: "",
+      reasonError: false,
+    });
+  }
+
+  function closeWaiveModal() {
+    if (waiveSubmittingRef.current) return;
+    setWaiveModal(null);
+  }
+
+  function handlePeriodToggle(period, checked) {
+    if (!waiveModal || waiveSubmittingRef.current) return;
+    const periodStr = String(period || "");
+    const current = Array.isArray(waiveModal.checkedPeriods) ? waiveModal.checkedPeriods : [];
+    const updated = checked
+      ? [...current, periodStr]
+      : current.filter((p) => String(p) !== periodStr);
+    setWaiveModal({ ...waiveModal, checkedPeriods: updated });
+  }
+
+  async function handleWaiveConfirm() {
+    if (!waiveModal || waiveSubmittingRef.current) return;
+    const { person, checkedPeriods, reason } = waiveModal;
+    const safePerson = person || {};
+    const safeReason = String(reason || "").trim();
+    const safePeriods = Array.isArray(checkedPeriods) ? checkedPeriods : [];
+    if (!safeReason || !safePeriods.length || !safePerson.id) {
+      if (!safeReason) setWaiveModal({ ...waiveModal, reasonError: true });
+      return;
+    }
+    waiveSubmittingRef.current = true;
+    setWaiveSubmitting(true);
+    try {
+      await onWaiveArrears(safePerson.id, safePeriods, safeReason);
+      showToast("success", `Tunggakan ${safePeriods.length} periode dibebaskan untuk ${safePerson.house || ""}`);
+      setWaiveModal(null);
+    } catch (err) {
+      showToast("error", err?.message || "Gagal membebaskan tunggakan");
+    } finally {
+      waiveSubmittingRef.current = false;
+      setWaiveSubmitting(false);
+    }
+  }
+
   return (
     <section className="admin-selected-residents-card" aria-live="polite">
       <div className="admin-selected-residents-header">
@@ -231,9 +261,22 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
               <li key={person.id} className="admin-selected-residents-item">
                 {person.house} — {person.name}
                 {arrearsCount > 0 && (
-                  <span className="admin-selected-residents-arrears">
-                    ({arrearsCount} tunggakan bulan lalu)
-                  </span>
+                  <>
+                    <span className="admin-selected-residents-arrears">
+                      ({arrearsCount} tunggakan bulan lalu)
+                    </span>
+                    <button
+                      type="button"
+                      className="admin-small-btn"
+                      disabled={loadingPayment}
+                      onClick={() => openWaiveModal(person, arrears.arrears)}
+                      title="Bebaskan tunggakan"
+                      style={styles.waiveBtnInline}
+                      aria-label={`Bebaskan tunggakan ${person.house}`}
+                    >
+                      Bebaskan
+                    </button>
+                  </>
                 )}
               </li>
             );
@@ -256,6 +299,108 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
           >
             {confirmingReset ? "Click again to confirm reset" : "Reset Selection"}
           </button>
+        </div>
+      )}
+
+      {waiveModal && waiveModal.person && Array.isArray(waiveModal.arrears) && waiveModal.arrears.length > 0 && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="waive-modal-title"
+          onClick={closeWaiveModal}
+        >
+          <div
+            className="modal-box"
+            style={styles.waiveModalBox}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div style={styles.waiveModalHeader}>
+              <div>
+                <div id="waive-modal-title" style={styles.waiveModalTitle}>
+                  Bebaskan Tunggakan
+                </div>
+                <div style={styles.waiveModalSubtitle}>
+                  {String(waiveModal.person.house || "")} — {String(waiveModal.person.name || "")}
+                </div>
+              </div>
+              <button
+                type="button"
+                style={styles.waiveModalClose}
+                disabled={loadingPayment || waiveSubmitting}
+                onClick={closeWaiveModal}
+                aria-label="Tutup modal"
+              >
+                ×
+              </button>
+            </div>
+            <div style={styles.waiveModalBody}>
+              <p style={styles.waiveModalDescription}>
+                Centang periode yang ingin dibebaskan. Alasan wajib diisi untuk audit trail.
+              </p>
+              <div style={styles.waivePeriodList}>
+                {waiveModal.arrears.map((period) => {
+                  const periodStr = String(period || "");
+                  return (
+                    <label key={periodStr} style={styles.waivePeriodLabel}>
+                      <input
+                        type="checkbox"
+                        name="waive-period"
+                        disabled={waiveSubmitting}
+                        checked={waiveModal.checkedPeriods?.includes(periodStr) ?? true}
+                        onChange={(e) => handlePeriodToggle(periodStr, e.target.checked)}
+                        value={periodStr}
+                        style={styles.waiveCheckbox}
+                        aria-label={`Bebaskan ${formatPeriod(periodStr)}`}
+                      />
+                      <span style={styles.waivePeriodText}>
+                        {formatPeriod(periodStr)}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div style={styles.waiveReasonField}>
+                <label htmlFor="waive-reason" style={styles.label}>
+                  Alasan pembebasan <span style={{ color: "var(--admin-error)" }}>*</span>
+                </label>
+                <textarea
+                  id="waive-reason"
+                  style={styles.textarea}
+                  rows={4}
+                  maxLength={2000}
+                  disabled={waiveSubmitting}
+                  placeholder="Contoh: Keputusan RW No. 5/2026 - dibebaskan karena..."
+                  required
+                  value={String(waiveModal.reason || "")}
+                  onChange={(e) => setWaiveModal({ ...waiveModal, reason: e.target.value })}
+                />
+                {waiveModal.reasonError && (
+                  <span style={styles.errorText}>Alasan wajib diisi</span>
+                )}
+              </div>
+            </div>
+            <div style={styles.waiveModalActions}>
+              <button
+                type="button"
+                className="admin-small-btn"
+                disabled={loadingPayment || waiveSubmitting}
+                onClick={closeWaiveModal}
+                style={styles.waiveBtnSecondary}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="admin-btn"
+                disabled={loadingPayment || waiveSubmitting || !String(waiveModal.reason || "").trim() || !waiveModal.checkedPeriods?.length}
+                onClick={handleWaiveConfirm}
+                style={styles.waiveBtnPrimary}
+              >
+                {waiveSubmitting ? "Memproses..." : "Bebaskan"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
@@ -303,16 +448,19 @@ function RecordPaymentPanel({
   depositsLoading,
   depositsError,
   onRetryDeposits,
+  showToast,
+  onWaiverSaved,
 }) {
   const currentPeriod = getCurrentPeriod();
   const pendingCurrentDeposits = useMemo(() => deposits.filter((deposit) => (
-    normalize(deposit.period) === currentPeriod
+    !isWaivedPeriod(personal.find((person) => person.id === deposit.person_id), deposit.period)
+      && normalize(deposit.period) === currentPeriod
       && !isDepositPaid(deposit, normalize)
-  )), [deposits, currentPeriod, normalize]);
+  )), [deposits, currentPeriod, normalize, personal]);
 
   const selectedResidents = useMemo(() => personal
     .filter((person) => selected.includes(person.id))
-    .sort((a, b) => a.house.localeCompare(b.house, undefined, { numeric: true })),
+    .sort((a, b) => normalize(a.house).localeCompare(normalize(b.house), undefined, { numeric: true })),
   [personal, selected]);
 
   function isPaidForPeriod(person, period) {
@@ -325,13 +473,7 @@ function RecordPaymentPanel({
   }
 
   const availablePaymentPeriods = useMemo(() => {
-    // Generate ALL periods from start to currentPeriod (inclusive).
-    const allPeriods = [];
-    let p = START_PAYMENT_PERIOD;
-    while (p <= currentPeriod) {
-      allPeriods.push(p);
-      p = addMonths(p, 1);
-    }
+    const allPeriods = listPaymentPeriods(START_PAYMENT_PERIOD, currentPeriod);
 
     // Keep only periods where at least one active person is eligible and unpaid.
     return allPeriods.filter((period) => personal
@@ -341,6 +483,7 @@ function RecordPaymentPanel({
         const effectiveStartPeriod = getEffectiveStartPeriod(joinPeriod);
         return isValidPeriod(effectiveStartPeriod)
           && period >= effectiveStartPeriod
+          && !isWaivedPeriod(person, period)
           && !isPaidForPeriod(person, period);
       }));
   }, [personal, payments, currentPeriod, normalize]);
@@ -355,6 +498,7 @@ function RecordPaymentPanel({
         const effectiveStartPeriod = getEffectiveStartPeriod(joinPeriod);
         return isValidPeriod(effectiveStartPeriod)
           && period >= effectiveStartPeriod
+          && !isWaivedPeriod(person, period)
           && !isPaidForPeriod(person, period);
       }).length;
       map.set(period, count);
@@ -373,6 +517,21 @@ function RecordPaymentPanel({
     });
     return map;
   }, [personal, payments, selectedPeriod, currentPeriod, normalize]);
+
+  async function handleWaiveArrears(personId, periods, reason) {
+    const person = personal.find((p) => p.id === personId);
+    if (!person) throw new Error("Warga tidak ditemukan");
+    const response = await sendJson("/api/sheets/personal", "PATCH", {
+      id: personId,
+      field: "waived_periods",
+      value: periods,
+      reason,
+    });
+    if (!response?.ok || !Array.isArray(response.value)) {
+      throw new Error("Respons pembebasan tunggakan tidak valid");
+    }
+    onWaiverSaved(personId, response.value);
+  }
 
   const selectedCount = selectedResidents.length;
   const hasPendingCurrentDeposit = pendingCurrentDeposits.length > 0;
@@ -429,14 +588,15 @@ function RecordPaymentPanel({
           <div className="admin-house-list">
             {personal
               .filter((person) => person.active === "Y")
-              .sort((a, b) => a.house.localeCompare(b.house, undefined, { numeric: true }))
+              .sort((a, b) => normalize(a.house).localeCompare(normalize(b.house), undefined, { numeric: true }))
               .map((person) => {
                 const period = normalize(payment.period);
                 const joinPeriod = normalize(person.join_date).slice(0, 7);
                 const effectiveStartPeriod = getEffectiveStartPeriod(joinPeriod);
                 const alreadyPaid = isHousePaidForPeriod(person);
                 const notJoined = period && effectiveStartPeriod && period < effectiveStartPeriod;
-                const disabledChip = loadingPayment || alreadyPaid || notJoined;
+                const waived = isWaivedPeriod(person, period);
+                const disabledChip = loadingPayment || alreadyPaid || waived || notJoined;
                 const chipClass = [
                   "admin-checkbox-chip",
                   selected.includes(person.id) ? "admin-checkbox-chip-active" : "",
@@ -446,6 +606,7 @@ function RecordPaymentPanel({
                   ? "Bulk payment is being processed"
                   : alreadyPaid
                     ? "Already paid for this period"
+                    : waived ? "Payment waived for this period"
                     : notJoined
                       ? "Not joined yet for this period"
                       : "";
@@ -455,13 +616,14 @@ function RecordPaymentPanel({
                     <input
                       type="checkbox"
                       className="admin-checkbox-input"
-                      checked={selected.includes(person.id)}
+                      checked={selected.includes(person.id) && !waived}
                       disabled={disabledChip}
                       onChange={() => toggleHouse(person.id)}
                     />
                     <div className="admin-house-chip-content">
                       <div className="admin-house-chip-house">{person.house}</div>
                       {alreadyPaid && <div className="admin-house-chip-paid">Paid</div>}
+                      {waived && !alreadyPaid && <div className="admin-house-chip-paid">Waived</div>}
                       {notJoined && <div className="admin-house-chip-paid">Not joined</div>}
                     </div>
                   </label>
@@ -473,6 +635,11 @@ function RecordPaymentPanel({
             loadingPayment={loadingPayment}
             onReset={resetSelected}
             arrearsByHouse={arrearsByHouse}
+            personal={personal}
+            payments={payments}
+            normalize={normalize}
+            onWaiveArrears={handleWaiveArrears}
+            showToast={showToast}
           />
           {loadingPayment && <PaymentProgressBar progress={paymentProgress} />}
           <button className="admin-btn" disabled={disabled}>
@@ -576,6 +743,7 @@ export default function PaymentTab(props) {
           depositsLoading={depositsLoading}
           depositsError={depositsError}
           onRetryDeposits={retryDeposits}
+          showToast={showToast}
         />
       )}
 
@@ -690,5 +858,163 @@ const styles = {
     background: "var(--admin-row)",
     color: "var(--admin-muted)",
     fontSize: 12,
+  },
+  waiveModalBox: {
+    width: "min(100%, 520px)",
+    borderRadius: 16,
+    background: "var(--admin-bg)",
+    boxShadow: "0 20px 60px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.2)",
+    animation: "modalSlideIn 0.2s ease-out",
+    maxHeight: "90vh",
+    display: "flex",
+    flexDirection: "column",
+  },
+  waiveModalHeader: {
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    padding: "20px 24px",
+    borderBottom: "1px solid var(--admin-border)",
+    gap: 16,
+  },
+  waiveModalTitle: {
+    fontSize: 18,
+    fontWeight: 700,
+    color: "var(--admin-text)",
+    margin: 0,
+    lineHeight: 1.3,
+  },
+  waiveModalSubtitle: {
+    fontSize: 14,
+    color: "var(--admin-muted)",
+    marginTop: 4,
+    fontWeight: 500,
+  },
+  waiveModalClose: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    border: "1px solid var(--admin-border)",
+    background: "var(--admin-row)",
+    color: "var(--admin-text)",
+    fontSize: 24,
+    lineHeight: 1,
+    fontWeight: 700,
+    cursor: "pointer",
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    transition: "background 0.15s, border-color 0.15s",
+  },
+  waiveModalBody: {
+    padding: "20px 24px",
+    display: "grid",
+    gap: 20,
+    overflow: "auto",
+    flex: 1,
+  },
+  waiveModalDescription: {
+    margin: 0,
+    fontSize: 13,
+    color: "var(--admin-muted)",
+    lineHeight: 1.5,
+  },
+  waivePeriodList: {
+    display: "grid",
+    gap: 8,
+  },
+  waivePeriodLabel: {
+    display: "flex",
+    alignItems: "center",
+    gap: 14,
+    padding: "14px 16px",
+    borderRadius: 12,
+    border: "1px solid var(--admin-border)",
+    background: "var(--admin-row)",
+    color: "var(--admin-text)",
+    fontSize: 15,
+    cursor: "pointer",
+    transition: "background 0.15s, border-color 0.15s",
+    minHeight: 52,
+  },
+  waiveCheckbox: {
+    width: 22,
+    height: 22,
+    accentColor: "var(--admin-primary)",
+    cursor: "pointer",
+    flexShrink: 0,
+  },
+  waivePeriodText: {
+    fontSize: 15,
+    fontWeight: 500,
+    color: "var(--admin-text)",
+  },
+  waiveReasonField: {
+    display: "grid",
+    gap: 8,
+    marginTop: 4,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: 600,
+    color: "var(--admin-text)",
+  },
+  textarea: {
+    width: "100%",
+    padding: "12px 14px",
+    borderRadius: 12,
+    border: "1px solid var(--admin-border)",
+    background: "var(--admin-bg)",
+    color: "var(--admin-text)",
+    fontFamily: "inherit",
+    fontSize: 15,
+    lineHeight: 1.6,
+    resize: "vertical",
+    boxSizing: "border-box",
+    minHeight: 100,
+    transition: "border-color 0.15s, box-shadow 0.15s",
+  },
+  errorText: {
+    fontSize: 12,
+    color: "var(--admin-error)",
+    fontWeight: 500,
+  },
+  waiveModalActions: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: 12,
+    padding: "16px 24px 20px",
+    borderTop: "1px solid var(--admin-border)",
+    flexWrap: "wrap",
+  },
+  waiveBtnSecondary: {
+    padding: "12px 24px",
+    borderRadius: 10,
+    fontSize: 14,
+    fontWeight: 600,
+    minWidth: 100,
+    minHeight: 48,
+  },
+  waiveBtnPrimary: {
+    padding: "12px 28px",
+    borderRadius: 10,
+    fontSize: 14,
+    fontWeight: 700,
+    minWidth: 140,
+    minHeight: 48,
+  },
+  waiveBtnInline: {
+    padding: "8px 14px",
+    borderRadius: 8,
+    fontSize: 13,
+    fontWeight: 600,
+    minHeight: 40,
+    minWidth: 88,
+    background: "var(--admin-primary)",
+    color: "var(--admin-primary-text, white)",
+    border: "none",
+    cursor: "pointer",
+    transition: "opacity 0.15s, transform 0.1s",
   },
 };

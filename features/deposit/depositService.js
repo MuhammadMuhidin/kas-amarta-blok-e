@@ -1,3 +1,4 @@
+import { isWaivedPeriod, isValidPeriod } from "@/lib/paymentPeriods.mjs";
 import { generateId } from "@/lib/id";
 import { getAppConfig } from "@/lib/appConfig";
 import { recordAdminActivity } from "@/lib/adminActivity";
@@ -185,7 +186,7 @@ export async function ensureTrashAdvanceReimbursement({ supabase, paymentId, per
 export async function createDepositBookings({ supabase, req, body }) {
   const { person_id, house, name, periods, amount } = body;
 
-  if (!person_id || !house || !name || !Array.isArray(periods)) {
+  if (!person_id || !house || !name || !Array.isArray(periods) || !periods.length || !periods.every(isValidPeriod)) {
     return { status: 400, body: { error: "Invalid payload" } };
   }
 
@@ -193,6 +194,10 @@ export async function createDepositBookings({ supabase, req, body }) {
 
   if (!member) {
     return { status: 404, body: { error: "Member not found" } };
+  }
+
+  if (periods.some((period) => isWaivedPeriod(member, period))) {
+    return { status: 409, body: { error: "Periode yang dibebaskan tidak dapat dibooking" } };
   }
 
   const appConfig = await getAppConfig();
@@ -257,6 +262,10 @@ export async function processDepositAction({ supabase, req, body, today }) {
 
   if (!member) {
     return { status: 404, body: { error: "Member not found" } };
+  }
+
+  if (isWaivedPeriod(member, deposit.period)) {
+    return { status: 409, body: { error: "Booking periode ini telah dibebaskan" } };
   }
 
   const isTrashUser = normalize(member.trash).toUpperCase() === "Y";

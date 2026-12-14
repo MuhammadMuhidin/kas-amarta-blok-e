@@ -1,5 +1,6 @@
 "use client";
 
+import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import { useMemo } from "react";
 import {
   buildDepositPaymentIntegrity,
@@ -54,7 +55,7 @@ export default function useAdminDerivedState({
         : new Set();
       return !depositForm.end_period
         ? []
-        : nextSixPeriods.filter((period) => period <= depositForm.end_period && !bookedPeriods.has(period));
+        : nextSixPeriods.filter((period) => period <= depositForm.end_period && !bookedPeriods.has(period) && !isWaivedPeriod(selectedDepositPerson, period));
     },
     [depositForm.end_period, nextSixPeriods, deposits, selectedDepositPerson, normalize],
   );
@@ -70,8 +71,8 @@ export default function useAdminDerivedState({
   );
 
   const pendingCurrentDeposits = useMemo(
-    () => deposits.filter((item) => item.period === currentPeriod && item.status !== "paid"),
-    [deposits, currentPeriod],
+    () => deposits.filter((item) => item.period === currentPeriod && item.status !== "paid" && !isWaivedPeriod(personal.find((person) => person.id === item.person_id), item.period)),
+    [deposits, currentPeriod, personal],
   );
 
   const stats = useMemo(() => calculatePersonalStats(personal), [personal]);

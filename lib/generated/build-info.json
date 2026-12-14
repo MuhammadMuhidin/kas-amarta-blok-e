@@ -1,11 +1,11 @@
 {
   "platform": "local",
   "branch": "development",
-  "commit": "c2c731f82be93cbe214cd8b4cffbd180fc155080",
-  "commitShort": "c2c731f",
-  "commitMessage": "Update fallback public kas URL to https://www.amarta-2-blok-e.my.id/kas",
+  "commit": "f5794b3f0680a92c666256b167f4e18c41757aaa",
+  "commitShort": "f5794b3",
+  "commitMessage": "feat: consistent toast for waive arrears",
   "environment": "unknown",
   "deployId": "local",
   "deployUrl": "",
-  "buildTime": "2026-11-08T20:41:18.087Z"
+  "buildTime": "2026-12-14T06:37:18.648Z"
 }

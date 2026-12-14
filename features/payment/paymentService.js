@@ -1,3 +1,4 @@
+import { isWaivedPeriod, isValidPeriod } from "@/lib/paymentPeriods.mjs";
 import { generateId } from "@/lib/id";
 import { getAppConfig } from "@/lib/appConfig";
 import { recordAdminActivity } from "@/lib/adminActivity";
@@ -135,6 +136,7 @@ export async function ensureTrashAdvanceReimbursement({ supabase, paymentId, per
 }
 
 export async function recordPayment({ supabase, req, house, period, amount, bulkBatchId, today }) {
+  if (!isValidPeriod(period)) return { status: 400, body: { error: "Invalid payment period" } };
   const member = await findMemberByHouse(supabase, house);
 
   if (!member) {
@@ -142,6 +144,10 @@ export async function recordPayment({ supabase, req, house, period, amount, bulk
       status: 404,
       body: { error: "House not found" },
     };
+  }
+
+  if (isWaivedPeriod(member, period)) {
+    return { status: 409, body: { error: "Periode ini telah dibebaskan dan tidak dapat dibayarkan" } };
   }
 
   const person_id = member.id;

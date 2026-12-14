@@ -1,3 +1,4 @@
+import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import { getAppConfig } from "@/lib/appConfig";
 import { getReportSummary } from "@/lib/reportSummary";
 import { jsPDF } from "jspdf";
@@ -96,7 +97,7 @@ function buildUnpaidList({ persons, payments, periods, monthlyFee }) {
           .filter((payment) => payment.person_id === person.id && payment.person_house === person.house)
           .map((payment) => payment.period?.slice(0, 7)),
       );
-      const unpaid = validPeriods.filter((period) => !paidSet.has(period));
+      const unpaid = validPeriods.filter((period) => !paidSet.has(period) && !isWaivedPeriod(person, period));
 
       return {
         house: person.house,
@@ -215,8 +216,15 @@ export async function GET(req) {
         .map((payment) => payment.person_house),
     ).size;
 
-    const paymentRate = activeHouses === 0 ? 0 : Math.round((paidHouses / activeHouses) * 100);
-    const unpaidCount = Math.max(activeHouses - paidHouses, 0);
+    const waivedHouses = persons.filter((person) =>
+      (!person.join_date || person.join_date.slice(0, 7) <= currentMonthKey) &&
+      isWaivedPeriod(person, currentMonthKey) &&
+      !payments.some((payment) => payment.period?.slice(0, 7) === currentMonthKey &&
+        (payment.person_id === person.id || payment.person_house === person.house))
+    ).length;
+    const dueHouses = Math.max(activeHouses - waivedHouses, 0);
+    const paymentRate = dueHouses === 0 ? 0 : Math.round((paidHouses / dueHouses) * 100);
+    const unpaidCount = Math.max(dueHouses - paidHouses, 0);
     const unpaidList = buildUnpaidList({ persons, payments, periods, monthlyFee });
     const totalReceivables = unpaidList.reduce((sum, row) => sum + row.total, 0);
 
@@ -330,6 +338,7 @@ export async function GET(req) {
     sectionTitle("Statistik Pembayaran");
     statRow("Jumlah rumah aktif", `${activeHouses} rumah`);
     statRow("Rumah sudah bayar", `${paidHouses} rumah`, green);
+    statRow("Rumah dibebaskan", `${waivedHouses} rumah`);
     statRow("Persentase pembayaran", `${paymentRate}%`, blue);
     y += 5;
 

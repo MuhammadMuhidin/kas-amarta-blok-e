@@ -1,3 +1,4 @@
+import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import { generateId } from "@/lib/id";
 import { getAppConfig } from "@/lib/appConfig";
 import { recordAdminActivity } from "@/lib/adminActivity";
@@ -103,7 +104,7 @@ export async function advanceUnpaidTrash({ supabase, req, period }) {
   const trashMembers = data.personal
     .filter((row) => isActiveMember(row))
     .filter((row) => normalizeUpper(row.trash) === "Y")
-    .filter((row) => isJoinedByPeriod(row, period));
+    .filter((row) => isJoinedByPeriod(row, period) && !isWaivedPeriod(row, period));
   const { values, advancedMembers, skippedMembers } = buildTrashAdvanceValues({
     members: trashMembers,
     paidPersonIds,

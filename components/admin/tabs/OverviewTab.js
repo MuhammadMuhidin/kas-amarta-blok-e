@@ -1,5 +1,6 @@
 "use client";
 
+import { isWaivedPeriod, listPaymentPeriods } from "@/lib/paymentPeriods.mjs";
 import AdminSubtabs from "@/components/admin/AdminSubtabs";
 import AdminActionButton from "@/components/admin/AdminActionButton";
 import AdminConfirmModal from "@/components/admin/AdminConfirmModal";
@@ -7,7 +8,6 @@ import MonitoringCard from "@/components/admin/MonitoringCard";
 import { sendJson, readJson } from "@/components/admin/adminClientApi";
 import { shareMembersJpgReport, shareMembersJpgReportMinimalist, shareArrearsJpgMinimalist } from "@/components/admin/exportMembersJpg";
 import Toast from "@/components/Toast";
-import { addMonths } from "@/lib/depositUtils";
 import { useEffect, useMemo, useState } from "react";
 
 const DETAIL_PAGE_SIZE = 13;
@@ -650,7 +650,7 @@ export default function OverviewTab({
       (person) => !person.join_date || String(person.join_date).slice(0, 7) <= currentPeriod,
     );
     const activeTrashMembers = activeCurrentMembers.filter(
-      (person) => normalizeUpper(person.trash) === "Y",
+      (person) => normalizeUpper(person.trash) === "Y" && !isWaivedPeriod(person, currentPeriod),
     );
     const paymentById = new Map(payments.map((payment) => [normalize(payment.id), payment]));
     const paidCurrentKeys = new Set(
@@ -662,7 +662,7 @@ export default function OverviewTab({
       (person) => paidCurrentKeys.has(normalize(person.house)),
     ));
     const unpaidMembers = sortMembers(activeCurrentMembers.filter(
-      (person) => !paidCurrentKeys.has(normalize(person.house)),
+      (person) => !paidCurrentKeys.has(normalize(person.house)) && !isWaivedPeriod(person, currentPeriod),
     ));
     const trashPaidPersonIds = new Set(
       trashRecords
@@ -728,19 +728,19 @@ export default function OverviewTab({
       totalAdvanced: advancedCount * Number(appConfig?.trash_fee || 0),
       totalReimbursed: reimbursedCount * Number(appConfig?.trash_fee || 0),
       currentBalance: allIncome - allExpense,
-      readyBookings: sortedDeposits.filter((deposit) => getDepositStatus(deposit) === "pending"),
-      waitingBookings: sortedDeposits.filter((deposit) => getDepositStatus(deposit) === "waiting"),
+      readyBookings: sortedDeposits.filter((deposit) => !isWaivedPeriod(personal.find((person) => person.id === deposit.person_id), deposit.period) && getDepositStatus(deposit) === "pending"),
+      waitingBookings: sortedDeposits.filter((deposit) => !isWaivedPeriod(personal.find((person) => person.id === deposit.person_id), deposit.period) && getDepositStatus(deposit) === "waiting"),
       recentCashflows: [...cashflows]
         .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))
         .slice(0, 8),
       paidCount: paidMembers.length,
       unpaidCount: unpaidMembers.length,
       totalPaidAmount: paidMembers.length * Number(appConfig?.monthly_fee || 0),
-      totalDueAmount: activeCurrentMembers.length * Number(appConfig?.monthly_fee || 0),
+      totalDueAmount: (paidMembers.length + unpaidMembers.length) * Number(appConfig?.monthly_fee || 0),
       unpaidAmount: unpaidMembers.length * Number(appConfig?.monthly_fee || 0),
       membersWithPaymentStatus: activeCurrentMembers.map(member => ({
         ...member,
-        paymentStatus: paidCurrentKeys.has(normalize(member.house)) || paidCurrentKeys.has(normalize(member.id)) ? 'Paid' : 'Unpaid',
+        paymentStatus: paidCurrentKeys.has(normalize(member.house)) || paidCurrentKeys.has(normalize(member.id)) ? 'Paid' : isWaivedPeriod(member, currentPeriod) ? 'Waived' : 'Unpaid',
       })),
       arrearsReport: (() => {
         const monthlyFee = Number(appConfig?.monthly_fee || 0);
@@ -753,12 +753,7 @@ export default function OverviewTab({
         const result = [];
         activeCurrentMembers.forEach((person) => {
           const start = getEffectiveStart(normalize(person.join_date).slice(0, 7));
-          const periods = [];
-          let p = start;
-          while (p <= currentPeriod) {
-            periods.push(p);
-            p = addMonths(p, 1);
-          }
+          const periods = listPaymentPeriods(start, currentPeriod);
           const paidCash = new Set(
             payments
               .filter((pay) => normalize(pay.person_id) === normalize(person.id) || normalize(pay.person_house) === normalize(person.house))
@@ -769,7 +764,7 @@ export default function OverviewTab({
               .filter((tr) => normalize(tr.person_id) === normalize(person.id) || normalize(tr.house) === normalize(person.house))
               .map((tr) => normalize(tr.period).slice(0, 7)),
           );
-          const unpaidPeriods = periods.filter((period) => !paidCash.has(period));
+          const unpaidPeriods = periods.filter((period) => !paidCash.has(period) && !isWaivedPeriod(person, period));
           if (!unpaidPeriods.length) return;
           const hasTrash = normalizeUpper(person.trash) === "Y";
           const personId = normalize(person.id);
@@ -1010,7 +1005,7 @@ export default function OverviewTab({
                 <ProgressCard
                   label="Cash Payment"
                   paid={derived.paidMembers.length}
-                  total={derived.activeCurrentMembers.length}
+                  total={(derived.paidCount + derived.unpaidCount)}
                   unpaid={derived.unpaidMembers.length}
                   error={derived.unpaidMembers.length > 0}
                   actions={[
@@ -1240,7 +1235,7 @@ export default function OverviewTab({
             paymentLabel: "Cash",
             statusText: isAll ? "All" : cashDetailStatus === "paid" ? "Paid" : "Unpaid",
             members,
-            totalMembers: derived.activeCurrentMembers.length,
+            totalMembers: (derived.paidCount + derived.unpaidCount),
             amount: appConfig?.monthly_fee,
             note: isAll
               ? "Paid and unpaid cash member status."
@@ -1263,7 +1258,7 @@ export default function OverviewTab({
             paymentLabel: "Cash",
             statusText: isAll ? "All" : cashDetailStatus === "paid" ? "Paid" : "Unpaid",
             members,
-            totalMembers: derived.activeCurrentMembers.length,
+            totalMembers: (derived.paidCount + derived.unpaidCount),
             amount: appConfig?.monthly_fee,
             note: isAll
               ? "Paid and unpaid cash member status."

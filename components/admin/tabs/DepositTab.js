@@ -1,12 +1,13 @@
 "use client";
 
+import { isWaivedPeriod, getPersonArrears } from "@/lib/paymentPeriods.mjs";
 import LoadingButtonContent from "@/components/admin/LoadingButtonContent";
 import PersonSearchBox from "@/components/admin/PersonSearchBox";
 import modalStyles from "@/components/admin/AdminModal.module.css";
 import useInfiniteRows from "@/components/admin/useInfiniteRows";
 import { readJson, sendJson } from "@/components/admin/adminClientApi";
 import Toast from "@/components/Toast";
-import { getCurrentPeriod, addMonths } from "@/lib/depositUtils";
+import { getCurrentPeriod } from "@/lib/depositUtils";
 import { useMemo, useState } from "react";
 
 const pageSize = 10;
@@ -174,22 +175,7 @@ export default function DepositTab({
   const unpaidPastPeriods = useMemo(() => {
     if (!selectedDepositPerson) return [];
     const currentPeriod = getCurrentPeriod();
-    const joinPeriod = normalize(selectedDepositPerson.join_date).slice(0, 7);
-    const start = joinPeriod && joinPeriod >= "2026-02" ? joinPeriod : "2026-02";
-    const lastPast = addMonths(currentPeriod, -1);
-    const result = [];
-    let period = start;
-    while (period <= lastPast) {
-      const alreadyPaid = payments.some(
-        (payment) =>
-          normalize(payment.person_id) === normalize(selectedDepositPerson.id) &&
-          normalize(payment.person_house) === normalize(selectedDepositPerson.house) &&
-          normalize(payment.period).slice(0, 7) === period,
-      );
-      if (!alreadyPaid) result.push(period);
-      period = addMonths(period, 1);
-    }
-    return result;
+    return getPersonArrears(selectedDepositPerson, payments, currentPeriod, normalize);
   }, [selectedDepositPerson, payments]);
 
   const effectiveDeposits = useMemo(
@@ -213,6 +199,7 @@ export default function DepositTab({
 
   function resolveDepositStatus(deposit) {
     if (hasPaymentForDeposit(deposit)) return "paid";
+    if (isWaivedPeriod(activePersons.find((person) => person.id === deposit.person_id), deposit.period)) return "waived";
     return getDepositStatus(deposit);
   }
 
@@ -638,7 +625,7 @@ function BookingList({
             const isPaying = payingDepositId === deposit.id;
             const canPay = status === "pending";
             const buttonText =
-              status === "paid" ? "Paid" : status === "waiting" ? "Waiting" : status === "missed" ? "Unpaid" : "Pay Now";
+              status === "paid" ? "Paid" : status === "waived" ? "Waived" : status === "waiting" ? "Waiting" : status === "missed" ? "Unpaid" : "Pay Now";
 
             return (
               <tr
