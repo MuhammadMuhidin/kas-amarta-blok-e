@@ -8,7 +8,6 @@ import MonitoringCard from "@/components/admin/MonitoringCard";
 import { sendJson, readJson } from "@/components/admin/adminClientApi";
 import { shareMembersJpgReport, shareMembersJpgReportMinimalist, shareArrearsJpgMinimalist } from "@/components/admin/exportMembersJpg";
 import Toast from "@/components/Toast";
-import { addMonths } from "@/lib/depositUtils";
 import { useEffect, useMemo, useState } from "react";
 
 const DETAIL_PAGE_SIZE = 13;
@@ -1006,7 +1005,7 @@ export default function OverviewTab({
                 <ProgressCard
                   label="Cash Payment"
                   paid={derived.paidMembers.length}
-                  total={derived.activeCurrentMembers.length}
+                  total={(derived.paidCount + derived.unpaidCount)}
                   unpaid={derived.unpaidMembers.length}
                   error={derived.unpaidMembers.length > 0}
                   actions={[
@@ -1236,7 +1235,7 @@ export default function OverviewTab({
             paymentLabel: "Cash",
             statusText: isAll ? "All" : cashDetailStatus === "paid" ? "Paid" : "Unpaid",
             members,
-            totalMembers: derived.activeCurrentMembers.length,
+            totalMembers: (derived.paidCount + derived.unpaidCount),
             amount: appConfig?.monthly_fee,
             note: isAll
               ? "Paid and unpaid cash member status."
@@ -1259,7 +1258,7 @@ export default function OverviewTab({
             paymentLabel: "Cash",
             statusText: isAll ? "All" : cashDetailStatus === "paid" ? "Paid" : "Unpaid",
             members,
-            totalMembers: derived.activeCurrentMembers.length,
+            totalMembers: (derived.paidCount + derived.unpaidCount),
             amount: appConfig?.monthly_fee,
             note: isAll
               ? "Paid and unpaid cash member status."

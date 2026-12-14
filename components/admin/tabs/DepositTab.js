@@ -7,7 +7,7 @@ import modalStyles from "@/components/admin/AdminModal.module.css";
 import useInfiniteRows from "@/components/admin/useInfiniteRows";
 import { readJson, sendJson } from "@/components/admin/adminClientApi";
 import Toast from "@/components/Toast";
-import { getCurrentPeriod, addMonths } from "@/lib/depositUtils";
+import { getCurrentPeriod } from "@/lib/depositUtils";
 import { useMemo, useState } from "react";
 
 const pageSize = 10;

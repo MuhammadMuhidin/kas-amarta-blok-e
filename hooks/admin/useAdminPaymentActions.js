@@ -266,6 +266,14 @@ export default function useAdminPaymentActions({
     setSelected([]);
   }, [payment.period, loadingPayment]);
 
+  useEffect(() => {
+    if (loadingPayment) return;
+    setSelected((ids) => {
+      const eligible = ids.filter((id) => !isWaivedPeriod(personal.find((person) => person.id === id), payment.period));
+      return eligible.length === ids.length ? ids : eligible;
+    });
+  }, [personal, payment.period, loadingPayment]);
+
   return {
     selected,
     loadingPayment,
