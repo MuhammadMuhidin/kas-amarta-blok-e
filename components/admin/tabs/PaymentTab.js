@@ -171,6 +171,8 @@ function PaymentReminderCard({ sendingReminder, showPreview, setShowPreview, sen
 
 function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, arrearsByHouse, personal, payments, normalize, onWaiveArrears, showToast }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [waiveSubmitting, setWaiveSubmitting] = useState(false);
+  const waiveSubmittingRef = useRef(false);
   const [waiveModal, setWaiveModal] = useState(null); // { person, arrears, checkedPeriods, reason, reasonError }
   const selectedCount = selectedResidents.length;
 
@@ -206,11 +208,12 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
   }
 
   function closeWaiveModal() {
+    if (waiveSubmittingRef.current) return;
     setWaiveModal(null);
   }
 
   function handlePeriodToggle(period, checked) {
-    if (!waiveModal) return;
+    if (!waiveModal || waiveSubmittingRef.current) return;
     const periodStr = String(period || "");
     const current = Array.isArray(waiveModal.checkedPeriods) ? waiveModal.checkedPeriods : [];
     const updated = checked
@@ -220,7 +223,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
   }
 
   async function handleWaiveConfirm() {
-    if (!waiveModal) return;
+    if (!waiveModal || waiveSubmittingRef.current) return;
     const { person, checkedPeriods, reason } = waiveModal;
     const safePerson = person || {};
     const safeReason = String(reason || "").trim();
@@ -229,12 +232,17 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
       if (!safeReason) setWaiveModal({ ...waiveModal, reasonError: true });
       return;
     }
+    waiveSubmittingRef.current = true;
+    setWaiveSubmitting(true);
     try {
       await onWaiveArrears(safePerson.id, safePeriods, safeReason);
       showToast("success", `Tunggakan ${safePeriods.length} periode dibebaskan untuk ${safePerson.house || ""}`);
-      closeWaiveModal();
+      setWaiveModal(null);
     } catch (err) {
       showToast("error", err?.message || "Gagal membebaskan tunggakan");
+    } finally {
+      waiveSubmittingRef.current = false;
+      setWaiveSubmitting(false);
     }
   }
 
@@ -319,7 +327,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
               <button
                 type="button"
                 style={styles.waiveModalClose}
-                disabled={loadingPayment}
+                disabled={loadingPayment || waiveSubmitting}
                 onClick={closeWaiveModal}
                 aria-label="Tutup modal"
               >
@@ -338,6 +346,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
                       <input
                         type="checkbox"
                         name="waive-period"
+                        disabled={waiveSubmitting}
                         checked={waiveModal.checkedPeriods?.includes(periodStr) ?? true}
                         onChange={(e) => handlePeriodToggle(periodStr, e.target.checked)}
                         value={periodStr}
@@ -359,6 +368,8 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
                   id="waive-reason"
                   style={styles.textarea}
                   rows={4}
+                  maxLength={2000}
+                  disabled={waiveSubmitting}
                   placeholder="Contoh: Keputusan RW No. 5/2026 - dibebaskan karena..."
                   required
                   value={String(waiveModal.reason || "")}
@@ -373,7 +384,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
               <button
                 type="button"
                 className="admin-small-btn"
-                disabled={loadingPayment}
+                disabled={loadingPayment || waiveSubmitting}
                 onClick={closeWaiveModal}
                 style={styles.waiveBtnSecondary}
               >
@@ -382,11 +393,11 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
               <button
                 type="button"
                 className="admin-btn"
-                disabled={loadingPayment || !String(waiveModal.reason || "").trim() || !waiveModal.checkedPeriods?.length}
+                disabled={loadingPayment || waiveSubmitting || !String(waiveModal.reason || "").trim() || !waiveModal.checkedPeriods?.length}
                 onClick={handleWaiveConfirm}
                 style={styles.waiveBtnPrimary}
               >
-                {loadingPayment ? "Memproses..." : "Bebaskan"}
+                {waiveSubmitting ? "Memproses..." : "Bebaskan"}
               </button>
             </div>
           </div>
@@ -438,6 +449,7 @@ function RecordPaymentPanel({
   depositsError,
   onRetryDeposits,
   showToast,
+  onWaiverSaved,
 }) {
   const currentPeriod = getCurrentPeriod();
   const pendingCurrentDeposits = useMemo(() => deposits.filter((deposit) => (
@@ -506,17 +518,16 @@ function RecordPaymentPanel({
   async function handleWaiveArrears(personId, periods, reason) {
     const person = personal.find((p) => p.id === personId);
     if (!person) throw new Error("Warga tidak ditemukan");
-    const currentWaived = Array.isArray(person.waived_periods) ? person.waived_periods : [];
-    const newWaived = Array.from(new Set([...currentWaived, ...periods])).sort();
-    await sendJson("/api/sheets/personal", "PATCH", {
+    const response = await sendJson("/api/sheets/personal", "PATCH", {
       id: personId,
       field: "waived_periods",
-      value: newWaived,
+      value: periods,
+      reason,
     });
-    // Trigger refresh by dispatching event
-    window.dispatchEvent(new CustomEvent("admin:data-mutated", {
-      detail: { path: "/api/sheets/personal", method: "PATCH" },
-    }));
+    if (!response?.ok || !Array.isArray(response.value)) {
+      throw new Error("Respons pembebasan tunggakan tidak valid");
+    }
+    onWaiverSaved(personId, response.value);
   }
 
   const selectedCount = selectedResidents.length;

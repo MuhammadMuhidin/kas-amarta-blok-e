@@ -420,6 +420,7 @@ export default function AdminPageClient() {
               loadingPayment={loadingPayment}
               paymentProgress={paymentProgress}
               wakeLock={wakeLock}
+              onWaiverSaved={(id, waived_periods) => setPersonal((rows) => rows.map((row) => row.id === id ? { ...row, waived_periods } : row))}
               onPaymentProofReviewed={refreshPaymentProofState}
               pendingProofCount={pendingProofCount}
             />

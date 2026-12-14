@@ -1,4 +1,5 @@
 import { generateId } from "@/lib/id";
+import { prepareWaiver } from "@/lib/paymentPeriods.mjs";
 import { recordAdminActivity } from "@/lib/adminActivity";
 import {
   findPersonalById,
@@ -130,56 +131,33 @@ export async function createPersonal({ supabase, req, body }) {
   return { status: 200, body: { success: true } };
 }
 
-function parseWaivedPeriods(value) {
-  const normalized = normalize(value);
-  if (!normalized) return [];
-  try {
-    const parsed = JSON.parse(normalized);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((p) => normalize(p))
-      .filter((p) => /^\d{4}-\d{2}$/.test(p))
-      .sort();
-  } catch {
-    return [];
-  }
-}
-
-function formatWaivedPeriods(arr) {
-  return JSON.stringify(Array.isArray(arr) ? arr : []);
-}
-
 export async function updatePersonalFlag({ supabase, req, body }) {
   const id = normalize(body.id);
   const field = normalize(body.field);
   const rawValue = body.value;
 
-  if (!id) {
-    return { status: 400, body: { error: "Data update tidak valid" } };
+  if (!id) return { status: 400, body: { error: "Data update tidak valid" } };
+  if (!["trash", "active", "waived_periods"].includes(field)) {
+    return { status: 400, body: { error: "Field tidak didukung" } };
   }
+
+  const current = await findPersonalById(supabase, id);
+  if (!current) return { status: 404, body: { error: "Data warga tidak ditemukan" } };
 
   let value;
   let oldValue;
-
+  let auditDetails = {};
   if (field === "waived_periods") {
-    value = formatWaivedPeriods(rawValue);
-    const current = await findPersonalById(supabase, id);
-    if (!current) {
-      return { status: 404, body: { error: "Data warga tidak ditemukan" } };
-    }
-    oldValue = formatWaivedPeriods(current.waived_periods || []);
-  } else if (["trash", "active"].includes(field)) {
+    const waiver = prepareWaiver(current.waived_periods, rawValue, body.reason);
+    if (waiver.error) return { status: 400, body: { error: waiver.error } };
+    ({ value, oldValue } = waiver);
+    auditDetails = { reason: waiver.reason, waived_periods: waiver.periods };
+  } else {
     value = clean(rawValue);
     if (value !== "Y" && value !== "N") {
       return { status: 400, body: { error: "Nilai harus Y atau N" } };
     }
-    const current = await findPersonalById(supabase, id);
-    if (!current) {
-      return { status: 404, body: { error: "Data warga tidak ditemukan" } };
-    }
     oldValue = normalize(current[field]);
-  } else {
-    return { status: 400, body: { error: "Field tidak didukung" } };
   }
 
   await updatePersonalField(supabase, id, field, value);
@@ -196,16 +174,9 @@ export async function updatePersonalFlag({ supabase, req, body }) {
       new_value: value,
       house: current.house || null,
       name: current.name || null,
+      ...auditDetails,
     },
   });
 
-  return {
-    status: 200,
-    body: {
-      ok: true,
-      id,
-      field,
-      value,
-    },
-  };
+  return { status: 200, body: { ok: true, id, field, value } };
 }
