@@ -31,7 +31,7 @@ export function mapPaymentProof(row = {}) {
 export async function findActiveMemberById(supabase, personId) {
   const { data, error } = await supabase
     .from(PERSONAL_TABLE)
-    .select("id,house,name,trash,active,join_date")
+    .select("id,house,name,trash,active,join_date,waived_periods")
     .eq("id", personId)
     .limit(1);
 

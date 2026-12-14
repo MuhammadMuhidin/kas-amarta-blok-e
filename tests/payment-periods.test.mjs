@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listPaymentPeriods, getPersonArrears, normalizeWaivedPeriods, prepareWaiver } from "../lib/paymentPeriods.mjs";
+import { listPaymentPeriods, getPersonArrears, normalizeWaivedPeriods, prepareWaiver, isWaivedPeriod, hasRecordedPayment } from "../lib/paymentPeriods.mjs";
 
 const normalize = (value) => String(value || "").trim();
 const person = { id: "1", house: "E1", join_date: "2026-02-01" };
@@ -44,4 +44,11 @@ test("waiver persists a real JSON array, preserves old periods and validates rea
   assert.ok(prepareWaiver([], [], "reason").error);
   assert.deepEqual(normalizeWaivedPeriods('["2026-08"]'), ["2026-08"]);
   assert.deepEqual(getPersonArrears({ ...person, waived_periods: '["2026-02"]' }, paid, "2026-05", normalize), ["2026-04"]);
+});
+
+test("waived status is period-specific and paid detection matches house or member ID", () => {
+  assert.equal(isWaivedPeriod({ waived_periods: '["2026-08"]' }, "2026-08"), true);
+  assert.equal(isWaivedPeriod({ waived_periods: ["2026-08"] }, "2026-09"), false);
+  assert.equal(hasRecordedPayment(person, [{ person_id: "1", person_house: "old", period: "2026-08" }], "2026-08"), true);
+  assert.equal(hasRecordedPayment(person, [{ person_id: "old", person_house: "E1", period: "2026-08" }], "2026-08"), true);
 });

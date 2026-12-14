@@ -32,7 +32,7 @@ export async function listPayments(supabase) {
 export async function findMemberByHouse(supabase, house) {
   const { data: rows, error } = await supabase
     .from(PERSONAL_TABLE)
-    .select("id,house,name,trash,active,join_date")
+    .select("id,house,name,trash,active,join_date,waived_periods")
     .eq("house", house)
     .limit(1);
 

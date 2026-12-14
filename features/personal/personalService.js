@@ -1,5 +1,7 @@
+import { listPaymentsByPeriod } from "@/features/payment/paymentRepository";
+import { getCurrentPeriod } from "@/lib/depositUtils";
 import { generateId } from "@/lib/id";
-import { prepareWaiver } from "@/lib/paymentPeriods.mjs";
+import { prepareWaiver, hasRecordedPayment, getEffectiveStartPeriod } from "@/lib/paymentPeriods.mjs";
 import { recordAdminActivity } from "@/lib/adminActivity";
 import {
   findPersonalById,
@@ -150,6 +152,17 @@ export async function updatePersonalFlag({ supabase, req, body }) {
   if (field === "waived_periods") {
     const waiver = prepareWaiver(current.waived_periods, rawValue, body.reason);
     if (waiver.error) return { status: 400, body: { error: waiver.error } };
+    const start = getEffectiveStartPeriod(normalize(current.join_date).slice(0, 7));
+    const now = getCurrentPeriod();
+    if (!start || waiver.periods.some((period) => period < start || period > now)) {
+      return { status: 400, body: { error: "Periode pembebasan di luar masa iuran warga" } };
+    }
+    for (const period of waiver.periods) {
+      const payments = await listPaymentsByPeriod(supabase, period);
+      if (hasRecordedPayment(current, payments, period)) {
+        return { status: 409, body: { error: `Periode ${period} sudah lunas dan tidak dapat dibebaskan` } };
+      }
+    }
     ({ value, oldValue } = waiver);
     auditDetails = { reason: waiver.reason, waived_periods: waiver.periods };
   } else {
