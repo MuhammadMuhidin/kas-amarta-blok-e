@@ -248,11 +248,10 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
   async function handleWaiveConfirm() {
     if (!waiveModal) return;
     const { person, checkedPeriods, reason } = waiveModal;
-    if (!reason?.trim()) {
-      setWaiveModal({ ...waiveModal, reasonError: true });
+    if (!person || !reason?.trim() || !checkedPeriods?.length) {
+      if (!reason?.trim()) setWaiveModal({ ...waiveModal, reasonError: true });
       return;
     }
-    if (!checkedPeriods?.length) return;
     try {
       await onWaiveArrears(person.id, checkedPeriods, reason.trim());
       showToast("success", `Tunggakan ${checkedPeriods.length} periode dibebaskan untuk ${person.house}`);
@@ -318,7 +317,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
         </div>
       )}
 
-      {waiveModal && (
+      {waiveModal && waiveModal.person && waiveModal.arrears?.length && (
         <div
           className="modal-overlay"
           role="dialog"
@@ -403,7 +402,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
               <button
                 type="button"
                 className="admin-btn"
-                disabled={loadingPayment || !waiveModal.reason?.trim() || (waiveModal.checkedPeriods?.length === 0)}
+                disabled={loadingPayment || !waiveModal.reason?.trim() || !waiveModal.checkedPeriods?.length}
                 onClick={handleWaiveConfirm}
                 style={styles.waiveBtnPrimary}
               >

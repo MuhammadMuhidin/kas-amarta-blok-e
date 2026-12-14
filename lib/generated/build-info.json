@@ -1,11 +1,11 @@
 {
   "platform": "local",
   "branch": "development",
-  "commit": "d933988e73d3a93eabf2195b388a130afa6f67d6",
-  "commitShort": "d933988",
-  "commitMessage": "chore: rename KWITANSI -> KUITANSI in JPG title & button label",
+  "commit": "f5794b3f0680a92c666256b167f4e18c41757aaa",
+  "commitShort": "f5794b3",
+  "commitMessage": "feat: consistent toast for waive arrears",
   "environment": "unknown",
   "deployId": "local",
   "deployUrl": "",
-  "buildTime": "2026-12-14T06:07:36.133Z"
+  "buildTime": "2026-12-14T06:37:18.648Z"
 }
