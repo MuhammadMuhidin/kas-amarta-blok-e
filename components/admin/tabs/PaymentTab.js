@@ -197,7 +197,7 @@ function PaymentReminderCard({ sendingReminder, showPreview, setShowPreview, sen
 
 function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, arrearsByHouse, personal, payments, normalize, onWaiveArrears }) {
   const [confirmingReset, setConfirmingReset] = useState(false);
-  const [waiveModal, setWaiveModal] = useState(null); // { person, arrears }
+  const [waiveModal, setWaiveModal] = useState(null); // { person, arrears, checkedPeriods, reason, reasonError }
   const selectedCount = selectedResidents.length;
 
   useEffect(() => {
@@ -222,7 +222,13 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
 
   function openWaiveModal(person, arrears) {
     if (arrears && arrears.length > 0) {
-      setWaiveModal({ person, arrears });
+      setWaiveModal({
+        person,
+        arrears,
+        checkedPeriods: arrears, // all checked by default
+        reason: "",
+        reasonError: false,
+      });
     }
   }
 
@@ -230,11 +236,25 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
     setWaiveModal(null);
   }
 
-  async function handleWaiveSubmit(periods, reason) {
-    if (!waiveModal || periods.length === 0) return;
-    const { person } = waiveModal;
+  function handlePeriodToggle(period, checked) {
+    if (!waiveModal) return;
+    const current = waiveModal.checkedPeriods || [];
+    const updated = checked
+      ? [...current, period]
+      : current.filter((p) => p !== period);
+    setWaiveModal({ ...waiveModal, checkedPeriods: updated });
+  }
+
+  async function handleWaiveConfirm() {
+    if (!waiveModal) return;
+    const { person, checkedPeriods, reason } = waiveModal;
+    if (!reason?.trim()) {
+      setWaiveModal({ ...waiveModal, reasonError: true });
+      return;
+    }
+    if (!checkedPeriods?.length) return;
     try {
-      await onWaiveArrears(person.id, periods, reason);
+      await onWaiveArrears(person.id, checkedPeriods, reason.trim());
       closeWaiveModal();
     } catch (err) {
       alert(err.message || "Gagal membebaskan tunggakan");
@@ -266,7 +286,8 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
                       disabled={loadingPayment}
                       onClick={() => openWaiveModal(person, arrears.arrears)}
                       title="Bebaskan tunggakan"
-                      style={{ marginLeft: 8 }}
+                      style={styles.waiveBtnInline}
+                      aria-label={`Bebaskan tunggakan ${person.house}`}
                     >
                       Bebaskan
                     </button>
@@ -306,43 +327,50 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
         >
           <div
             className="modal-box"
-            style={{ width: "min(100%, 480px)" }}
+            style={styles.waiveModalBox}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="modal-header">
-              <div style={styles.modalHeader}>
-                <div>
-                  <div id="waive-modal-title" className="modal-title">
-                    Bebaskan Tunggakan: {waiveModal.person.house} — {waiveModal.person.name}
-                  </div>
-                  <div className="modal-section">
-                    Pilih periode yang dibebaskan (alasan wajib diisi)
-                  </div>
+            <div style={styles.waiveModalHeader}>
+              <div>
+                <div id="waive-modal-title" style={styles.waiveModalTitle}>
+                  Bebaskan Tunggakan
                 </div>
-                <button
-                  type="button"
-                  style={styles.closeButton}
-                  disabled={loadingPayment}
-                  onClick={closeWaiveModal}
-                  aria-label="Close modal"
-                >
-                  ×
-                </button>
+                <div style={styles.waiveModalSubtitle}>
+                  {waiveModal.person.house} — {waiveModal.person.name}
+                </div>
               </div>
+              <button
+                type="button"
+                style={styles.waiveModalClose}
+                disabled={loadingPayment}
+                onClick={closeWaiveModal}
+                aria-label="Tutup modal"
+              >
+                ×
+              </button>
             </div>
             <div style={styles.waiveModalBody}>
-              {waiveModal.arrears.map((period) => (
-                <label key={period} style={styles.waivePeriodLabel}>
-                  <input
-                    type="checkbox"
-                    name="waive-period"
-                    defaultChecked
-                    value={period}
-                    onChange={() => {}}
-                  />
-                  <span>{formatPeriod(period)}</span>
-                </label>
-              ))}
+              <p style={styles.waiveModalDescription}>
+                Centang periode yang ingin dibebaskan. Alasan wajib diisi untuk audit trail.
+              </p>
+              <div style={styles.waivePeriodList}>
+                {waiveModal.arrears.map((period) => (
+                  <label key={period} style={styles.waivePeriodLabel}>
+                    <input
+                      type="checkbox"
+                      name="waive-period"
+                      checked={waiveModal.checkedPeriods?.includes(period) ?? true}
+                      onChange={(e) => handlePeriodToggle(period, e.target.checked)}
+                      value={period}
+                      style={styles.waiveCheckbox}
+                      aria-label={`Bebaskan ${formatPeriod(period)}`}
+                    />
+                    <span style={styles.waivePeriodText}>
+                      {formatPeriod(period)}
+                    </span>
+                  </label>
+                ))}
+              </div>
               <div style={styles.waiveReasonField}>
                 <label htmlFor="waive-reason" style={styles.label}>
                   Alasan pembebasan <span style={{ color: "var(--admin-error)" }}>*</span>
@@ -350,40 +378,35 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
                 <textarea
                   id="waive-reason"
                   style={styles.textarea}
-                  rows={3}
+                  rows={4}
                   placeholder="Contoh: Keputusan RW No. 5/2026 - dibebaskan karena..."
                   required
+                  value={waiveModal.reason || ""}
+                  onChange={(e) => setWaiveModal({ ...waiveModal, reason: e.target.value })}
                 />
+                {waiveModal.reasonError && (
+                  <span style={styles.errorText}>Alasan wajib diisi</span>
+                )}
               </div>
             </div>
-            <div style={styles.modalActions}>
+            <div style={styles.waiveModalActions}>
               <button
                 type="button"
                 className="admin-small-btn"
                 disabled={loadingPayment}
                 onClick={closeWaiveModal}
-                style={styles.secondaryButton}
+                style={styles.waiveBtnSecondary}
               >
                 Batal
               </button>
               <button
                 type="button"
                 className="admin-btn"
-                disabled={loadingPayment}
-                onClick={() => {
-                  const checkedPeriods = Array.from(
-                    document.querySelectorAll('input[name="waive-period"]:checked')
-                  ).map((el) => el.value);
-                  const reason = document.getElementById("waive-reason")?.value?.trim();
-                  if (!reason) {
-                    alert("Alasan wajib diisi");
-                    return;
-                  }
-                  handleWaiveSubmit(checkedPeriods, reason);
-                }}
-                style={{ width: "auto", minWidth: 150 }}
+                disabled={loadingPayment || !waiveModal.reason?.trim() || (waiveModal.checkedPeriods?.length === 0)}
+                onClick={handleWaiveConfirm}
+                style={styles.waiveBtnPrimary}
               >
-                Bebaskan
+                {loadingPayment ? "Memproses..." : "Bebaskan"}
               </button>
             </div>
           </div>
@@ -842,28 +865,100 @@ const styles = {
     color: "var(--admin-muted)",
     fontSize: 12,
   },
+  waiveModalBox: {
+    width: "min(100%, 520px)",
+    borderRadius: 16,
+    background: "var(--admin-bg)",
+    boxShadow: "0 20px 60px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.2)",
+    animation: "modalSlideIn 0.2s ease-out",
+    maxHeight: "90vh",
+    display: "flex",
+    flexDirection: "column",
+  },
+  waiveModalHeader: {
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    padding: "20px 24px",
+    borderBottom: "1px solid var(--admin-border)",
+    gap: 16,
+  },
+  waiveModalTitle: {
+    fontSize: 18,
+    fontWeight: 700,
+    color: "var(--admin-text)",
+    margin: 0,
+    lineHeight: 1.3,
+  },
+  waiveModalSubtitle: {
+    fontSize: 14,
+    color: "var(--admin-muted)",
+    marginTop: 4,
+    fontWeight: 500,
+  },
+  waiveModalClose: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    border: "1px solid var(--admin-border)",
+    background: "var(--admin-row)",
+    color: "var(--admin-text)",
+    fontSize: 24,
+    lineHeight: 1,
+    fontWeight: 700,
+    cursor: "pointer",
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    transition: "background 0.15s, border-color 0.15s",
+  },
   waiveModalBody: {
-    padding: "16px 0",
+    padding: "20px 24px",
     display: "grid",
-    gap: 10,
-    maxHeight: 300,
+    gap: 20,
     overflow: "auto",
+    flex: 1,
+  },
+  waiveModalDescription: {
+    margin: 0,
+    fontSize: 13,
+    color: "var(--admin-muted)",
+    lineHeight: 1.5,
+  },
+  waivePeriodList: {
+    display: "grid",
+    gap: 8,
   },
   waivePeriodLabel: {
     display: "flex",
     alignItems: "center",
-    gap: 10,
-    padding: "10px 12px",
-    borderRadius: 10,
+    gap: 14,
+    padding: "14px 16px",
+    borderRadius: 12,
     border: "1px solid var(--admin-border)",
     background: "var(--admin-row)",
     color: "var(--admin-text)",
-    fontSize: 14,
+    fontSize: 15,
     cursor: "pointer",
+    transition: "background 0.15s, border-color 0.15s",
+    minHeight: 52,
+  },
+  waiveCheckbox: {
+    width: 22,
+    height: 22,
+    accentColor: "var(--admin-primary)",
+    cursor: "pointer",
+    flexShrink: 0,
+  },
+  waivePeriodText: {
+    fontSize: 15,
+    fontWeight: 500,
+    color: "var(--admin-text)",
   },
   waiveReasonField: {
     display: "grid",
-    gap: 6,
+    gap: 8,
     marginTop: 4,
   },
   label: {
@@ -873,15 +968,59 @@ const styles = {
   },
   textarea: {
     width: "100%",
-    padding: "10px 12px",
-    borderRadius: 10,
+    padding: "12px 14px",
+    borderRadius: 12,
     border: "1px solid var(--admin-border)",
     background: "var(--admin-bg)",
     color: "var(--admin-text)",
     fontFamily: "inherit",
-    fontSize: 14,
-    lineHeight: 1.5,
+    fontSize: 15,
+    lineHeight: 1.6,
     resize: "vertical",
     boxSizing: "border-box",
+    minHeight: 100,
+    transition: "border-color 0.15s, box-shadow 0.15s",
+  },
+  errorText: {
+    fontSize: 12,
+    color: "var(--admin-error)",
+    fontWeight: 500,
+  },
+  waiveModalActions: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: 12,
+    padding: "16px 24px 20px",
+    borderTop: "1px solid var(--admin-border)",
+    flexWrap: "wrap",
+  },
+  waiveBtnSecondary: {
+    padding: "12px 24px",
+    borderRadius: 10,
+    fontSize: 14,
+    fontWeight: 600,
+    minWidth: 100,
+    minHeight: 48,
+  },
+  waiveBtnPrimary: {
+    padding: "12px 28px",
+    borderRadius: 10,
+    fontSize: 14,
+    fontWeight: 700,
+    minWidth: 140,
+    minHeight: 48,
+  },
+  waiveBtnInline: {
+    padding: "8px 14px",
+    borderRadius: 8,
+    fontSize: 13,
+    fontWeight: 600,
+    minHeight: 40,
+    minWidth: 88,
+    background: "var(--admin-primary)",
+    color: "var(--admin-primary-text, white)",
+    border: "none",
+    cursor: "pointer",
+    transition: "opacity 0.15s, transform 0.1s",
   },
 };
