@@ -25,12 +25,16 @@ function isValidPeriod(period) {
 
 function formatPeriod(period) {
   if (!period || period === "-") return "-";
-  const normalized = String(period).slice(0, 7);
-  if (!isValidPeriod(normalized)) return period;
-  return new Date(`${normalized}-01`).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  try {
+    const normalized = String(period).slice(0, 7);
+    if (!isValidPeriod(normalized)) return String(period);
+    return new Date(`${normalized}-01`).toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+    });
+  } catch {
+    return String(period);
+  }
 }
 
 function getEffectiveStartPeriod(joinPeriod) {
@@ -221,15 +225,14 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
   }
 
   function openWaiveModal(person, arrears) {
-    if (arrears && arrears.length > 0) {
-      setWaiveModal({
-        person,
-        arrears,
-        checkedPeriods: arrears, // all checked by default
-        reason: "",
-        reasonError: false,
-      });
-    }
+    if (!person || !arrears?.length) return;
+    setWaiveModal({
+      person: { id: person.id, house: person.house, name: person.name },
+      arrears: Array.isArray(arrears) ? arrears : [],
+      checkedPeriods: Array.isArray(arrears) ? arrears : [],
+      reason: "",
+      reasonError: false,
+    });
   }
 
   function closeWaiveModal() {
@@ -238,26 +241,30 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
 
   function handlePeriodToggle(period, checked) {
     if (!waiveModal) return;
-    const current = waiveModal.checkedPeriods || [];
+    const periodStr = String(period || "");
+    const current = Array.isArray(waiveModal.checkedPeriods) ? waiveModal.checkedPeriods : [];
     const updated = checked
-      ? [...current, period]
-      : current.filter((p) => p !== period);
+      ? [...current, periodStr]
+      : current.filter((p) => String(p) !== periodStr);
     setWaiveModal({ ...waiveModal, checkedPeriods: updated });
   }
 
   async function handleWaiveConfirm() {
     if (!waiveModal) return;
     const { person, checkedPeriods, reason } = waiveModal;
-    if (!person || !reason?.trim() || !checkedPeriods?.length) {
-      if (!reason?.trim()) setWaiveModal({ ...waiveModal, reasonError: true });
+    const safePerson = person || {};
+    const safeReason = String(reason || "").trim();
+    const safePeriods = Array.isArray(checkedPeriods) ? checkedPeriods : [];
+    if (!safeReason || !safePeriods.length || !safePerson.id) {
+      if (!safeReason) setWaiveModal({ ...waiveModal, reasonError: true });
       return;
     }
     try {
-      await onWaiveArrears(person.id, checkedPeriods, reason.trim());
-      showToast("success", `Tunggakan ${checkedPeriods.length} periode dibebaskan untuk ${person.house}`);
+      await onWaiveArrears(safePerson.id, safePeriods, safeReason);
+      showToast("success", `Tunggakan ${safePeriods.length} periode dibebaskan untuk ${safePerson.house || ""}`);
       closeWaiveModal();
     } catch (err) {
-      showToast("error", err.message || "Gagal membebaskan tunggakan");
+      showToast("error", err?.message || "Gagal membebaskan tunggakan");
     }
   }
 
@@ -317,7 +324,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
         </div>
       )}
 
-      {waiveModal && waiveModal.person && waiveModal.arrears?.length && (
+      {waiveModal && waiveModal.person && Array.isArray(waiveModal.arrears) && waiveModal.arrears.length > 0 && (
         <div
           className="modal-overlay"
           role="dialog"
@@ -336,7 +343,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
                   Bebaskan Tunggakan
                 </div>
                 <div style={styles.waiveModalSubtitle}>
-                  {waiveModal.person.house} — {waiveModal.person.name}
+                  {String(waiveModal.person.house || "")} — {String(waiveModal.person.name || "")}
                 </div>
               </div>
               <button
@@ -354,22 +361,25 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
                 Centang periode yang ingin dibebaskan. Alasan wajib diisi untuk audit trail.
               </p>
               <div style={styles.waivePeriodList}>
-                {waiveModal.arrears.map((period) => (
-                  <label key={period} style={styles.waivePeriodLabel}>
-                    <input
-                      type="checkbox"
-                      name="waive-period"
-                      checked={waiveModal.checkedPeriods?.includes(period) ?? true}
-                      onChange={(e) => handlePeriodToggle(period, e.target.checked)}
-                      value={period}
-                      style={styles.waiveCheckbox}
-                      aria-label={`Bebaskan ${formatPeriod(period)}`}
-                    />
-                    <span style={styles.waivePeriodText}>
-                      {formatPeriod(period)}
-                    </span>
-                  </label>
-                ))}
+                {waiveModal.arrears.map((period) => {
+                  const periodStr = String(period || "");
+                  return (
+                    <label key={periodStr} style={styles.waivePeriodLabel}>
+                      <input
+                        type="checkbox"
+                        name="waive-period"
+                        checked={waiveModal.checkedPeriods?.includes(periodStr) ?? true}
+                        onChange={(e) => handlePeriodToggle(periodStr, e.target.checked)}
+                        value={periodStr}
+                        style={styles.waiveCheckbox}
+                        aria-label={`Bebaskan ${formatPeriod(periodStr)}`}
+                      />
+                      <span style={styles.waivePeriodText}>
+                        {formatPeriod(periodStr)}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
               <div style={styles.waiveReasonField}>
                 <label htmlFor="waive-reason" style={styles.label}>
@@ -381,7 +391,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
                   rows={4}
                   placeholder="Contoh: Keputusan RW No. 5/2026 - dibebaskan karena..."
                   required
-                  value={waiveModal.reason || ""}
+                  value={String(waiveModal.reason || "")}
                   onChange={(e) => setWaiveModal({ ...waiveModal, reason: e.target.value })}
                 />
                 {waiveModal.reasonError && (
@@ -402,7 +412,7 @@ function SelectedResidentsPanel({ selectedResidents, loadingPayment, onReset, ar
               <button
                 type="button"
                 className="admin-btn"
-                disabled={loadingPayment || !waiveModal.reason?.trim() || !waiveModal.checkedPeriods?.length}
+                disabled={loadingPayment || !String(waiveModal.reason || "").trim() || !waiveModal.checkedPeriods?.length}
                 onClick={handleWaiveConfirm}
                 style={styles.waiveBtnPrimary}
               >
