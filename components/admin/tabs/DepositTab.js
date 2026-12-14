@@ -1,6 +1,6 @@
 "use client";
 
-import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
+import { isWaivedPeriod, getPersonArrears } from "@/lib/paymentPeriods.mjs";
 import LoadingButtonContent from "@/components/admin/LoadingButtonContent";
 import PersonSearchBox from "@/components/admin/PersonSearchBox";
 import modalStyles from "@/components/admin/AdminModal.module.css";
@@ -175,22 +175,7 @@ export default function DepositTab({
   const unpaidPastPeriods = useMemo(() => {
     if (!selectedDepositPerson) return [];
     const currentPeriod = getCurrentPeriod();
-    const joinPeriod = normalize(selectedDepositPerson.join_date).slice(0, 7);
-    const start = joinPeriod && joinPeriod >= "2026-02" ? joinPeriod : "2026-02";
-    const lastPast = addMonths(currentPeriod, -1);
-    const result = [];
-    let period = start;
-    while (period <= lastPast) {
-      const alreadyPaid = payments.some(
-        (payment) =>
-          normalize(payment.person_id) === normalize(selectedDepositPerson.id) &&
-          normalize(payment.person_house) === normalize(selectedDepositPerson.house) &&
-          normalize(payment.period).slice(0, 7) === period,
-      );
-      if (!alreadyPaid) result.push(period);
-      period = addMonths(period, 1);
-    }
-    return result;
+    return getPersonArrears(selectedDepositPerson, payments, currentPeriod, normalize);
   }, [selectedDepositPerson, payments]);
 
   const effectiveDeposits = useMemo(

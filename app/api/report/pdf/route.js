@@ -1,3 +1,4 @@
+import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import { getAppConfig } from "@/lib/appConfig";
 import { getReportSummary } from "@/lib/reportSummary";
 import { jsPDF } from "jspdf";
@@ -96,7 +97,7 @@ function buildUnpaidList({ persons, payments, periods, monthlyFee }) {
           .filter((payment) => payment.person_id === person.id && payment.person_house === person.house)
           .map((payment) => payment.period?.slice(0, 7)),
       );
-      const unpaid = validPeriods.filter((period) => !paidSet.has(period));
+      const unpaid = validPeriods.filter((period) => !paidSet.has(period) && !isWaivedPeriod(person, period));
 
       return {
         house: person.house,
