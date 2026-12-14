@@ -1,4 +1,4 @@
-import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
+import { isWaivedPeriod, isValidPeriod } from "@/lib/paymentPeriods.mjs";
 import { generateId } from "@/lib/id";
 import { getAppConfig } from "@/lib/appConfig";
 import { recordAdminActivity } from "@/lib/adminActivity";
@@ -186,7 +186,7 @@ export async function ensureTrashAdvanceReimbursement({ supabase, paymentId, per
 export async function createDepositBookings({ supabase, req, body }) {
   const { person_id, house, name, periods, amount } = body;
 
-  if (!person_id || !house || !name || !Array.isArray(periods)) {
+  if (!person_id || !house || !name || !Array.isArray(periods) || !periods.length || !periods.every(isValidPeriod)) {
     return { status: 400, body: { error: "Invalid payload" } };
   }
 

@@ -248,7 +248,7 @@ export async function listAdminPaymentProofs({ supabase, searchParams }) {
   const enrichedProofs = await Promise.all(
     proofs.map(async (proof) => {
       const member = await findActiveMemberById(supabase, proof.person_id).catch(() => null);
-      return withPaymentVerificationBreakdown(proof, member, appConfig);
+      return { ...withPaymentVerificationBreakdown(proof, member, appConfig), waived: isWaivedPeriod(member, proof.period), can_approve: Boolean(member) && !isWaivedPeriod(member, proof.period) };
     }),
   );
 

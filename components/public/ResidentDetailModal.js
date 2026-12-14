@@ -55,7 +55,7 @@ export default function ResidentDetailModal({
 
   const canUpload = canUploadPaymentProof(resident);
   const helperText = getProofHelperText(resident);
-  const showUploadSection = !resident.paid && !resident.notApplicable;
+  const showUploadSection = !resident.paid && !resident.waived && !resident.notApplicable;
 
   // Receipt data untuk kuitansi
   const { receiptData, isLoading } = usePaymentReceipt({
