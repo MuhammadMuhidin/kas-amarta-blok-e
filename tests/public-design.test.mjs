@@ -106,7 +106,7 @@ test("public kas compact layout and loading share responsive tracks",()=>{
   const skeleton=read("components/public/PublicRouteSkeleton.js");
   const loadingCss=read("components/public/PublicRouteSkeleton.module.css");
   assert.match(layout,/className="public-kas-hero"/);
-  assert.match(hero,/font-size:clamp\(22px,3vw,30px\)/);
+  assert.match(hero,/font-size:var\(--public-page-title-size,22px\)/);
   assert.match(css,/\.public-kas-tabs button\s*\{[^}]*min-height:var\(--kas-control-height,44px\)[^}]*flex-direction:row/);
   assert.match(css,/\.public-payment-grid\s*\{[^}]*gap:6px/);
   assert.match(css,/\.public-kas-page select\s*\{[^}]*min-height:44px/);
@@ -189,4 +189,18 @@ test("desktop behavior follows the public navigation breakpoint",()=>{
   assert.match(client,/const desktopQuery = "\(min-width: 768px\)"/);
   assert.match(css,/@media\(min-width:768px\)\s*\{[\s\S]*?\.public-report-viewer\s*\{[^}]*flex:1 1 0/);
   assert.match(css,/@media\(min-width:1024px\)\s*\{[^}]*repeat\(4,minmax\(0,1fr\)\)/);
+});
+
+test("all public page titles share one responsive font size without modifying brand or descriptions",()=>{
+  const css=read("app/public-design.css");
+  const hero=read("components/public/PublicHero.module.css");
+  assert.match(css,/:root\s*\{\s*--public-page-title-size:22px/);
+  assert.match(css,/@media\(min-width:768px\)\s*\{\s*:root\s*\{\s*--public-page-title-size:26px/);
+  assert.match(hero,/\.hero h1\s*\{[^}]*font-size:var\(--public-page-title-size,22px\)/);
+  assert.doesNotMatch(hero,/\.hero:global\(\.public-kas-hero\) h1/);
+  for(const selector of [/\.public-login-card h1\s*\{([^}]+)\}/,/\.public-report-heading h1\s*\{([^}]+)\}/]){
+    assert.match(css.match(selector)[1],/font-size:var\(--public-page-title-size,22px\)/);
+  }
+  assert.match(hero,/\.hero p\s*\{[^}]*font-size:15px/);
+  assert.match(hero,/\.hero:global\(\.public-kas-hero\) p\s*\{[^}]*font-size:12px/);
 });
