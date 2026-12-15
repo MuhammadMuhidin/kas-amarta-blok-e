@@ -139,7 +139,7 @@ export async function updatePersonalFlag({ supabase, req, body }) {
   const rawValue = body.value;
 
   if (!id) return { status: 400, body: { error: "Data update tidak valid" } };
-  if (!["trash", "active", "waived_periods"].includes(field)) {
+  if (!["trash", "active", "waived_periods", "join_date"].includes(field)) {
     return { status: 400, body: { error: "Field tidak didukung" } };
   }
 
@@ -165,6 +165,13 @@ export async function updatePersonalFlag({ supabase, req, body }) {
     }
     ({ value, oldValue } = waiver);
     auditDetails = { reason: waiver.reason, waived_periods: waiver.periods };
+  } else if (field === "join_date") {
+    const parsed = normalize(rawValue);
+    if (!parsed || !/^\d{4}-\d{2}-\d{2}$/.test(parsed)) {
+      return { status: 400, body: { error: "Format join_date harus YYYY-MM-DD" } };
+    }
+    value = parsed;
+    oldValue = normalize(current.join_date);
   } else {
     value = clean(rawValue);
     if (value !== "Y" && value !== "N") {

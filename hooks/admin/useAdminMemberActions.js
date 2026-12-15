@@ -59,7 +59,7 @@ export default function useAdminMemberActions({
     const currentValue = normalize(person?.[field]);
     const nextValue = normalize(value).toUpperCase();
 
-    if (!person?.id || !["trash", "active"].includes(field)) return;
+    if (!person?.id || !["trash", "active", "join_date"].includes(field)) return;
     if (!nextValue || currentValue === nextValue) return;
 
     const previousPersonal = personal;
