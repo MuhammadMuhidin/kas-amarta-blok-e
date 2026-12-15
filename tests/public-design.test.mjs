@@ -59,3 +59,25 @@ test("payment cards reserve equal compact rows and keep all status text",()=>{
   assert.match(css,/@media\(min-width:1024px\)\s*\{[^}]*repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css,/@media\(max-width:380px\)[\s\S]*?\.public-payment-grid\s*\{\s*grid-template-columns:minmax\(0,1fr\)/);
 });
+
+test("documentation preview stays in one row with exact published overflow and paginated archive",()=>{
+  const source=read("components/timeline/TimelineClient.js");
+  const repo=read("lib/timelineRepository.js");
+  const css=read("app/public-design.css");
+  assert.match(repo,/count: "exact"/);
+  assert.match(repo,/\.eq\("published", true\)/);
+  assert.match(source,/setTotalPosts\(Math.max\(0, Number\(data.total\) \|\| 0\)\)/);
+  assert.match(source,/new ResizeObserver\(measure\)/);
+  assert.match(source,/storyPosts.slice\(0, totalPosts > storySlots/);
+  assert.match(source,/totalPosts - visibleStoryPosts.length/);
+  assert.match(source,/offset: archivePage \* DOCUMENTATION_PAGE_SIZE/);
+  assert.match(source,/\.showModal\(\)/);
+  assert.match(source,/visibleStoryPosts.map/);
+  assert.match(css,/grid-template-columns:repeat\(var\(--story-slots,3\),minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(css,/\.timeline-story-rail\s*\{[^}]*auto-fill/);
+});
+test("resident modal close is centered with clearance above divider",()=>{
+  const css=read("app/public-design.css");
+  assert.match(css,/\.resident-header\s*\{[^}]*align-items:center[^}]*padding-bottom:12px/);
+  assert.match(css,/\.public-modal-close\s*\{[^}]*place-items:center[^}]*width:44px;height:44px/);
+});
