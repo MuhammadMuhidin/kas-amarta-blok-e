@@ -1,7 +1,4 @@
-.hero { display:grid; gap:6px; min-width:0; padding:24px 0 14px; text-align:left; }
+.hero { display:grid; gap:4px; min-width:0; padding:16px 0 8px; text-align:left; }
 .hero h1 { margin:0; color:var(--text); font-size:var(--public-page-title-size,22px); font-weight:650; line-height:1.12; letter-spacing:-.035em; overflow-wrap:anywhere; }
-.hero p { margin:0; color:var(--muted); font-size:15px; line-height:1.55; max-width:65ch; overflow-wrap:anywhere; }
+.hero p { margin:0; color:var(--muted); font-size:12px; line-height:1.45; max-width:65ch; overflow-wrap:anywhere; }
 .managerLink { display:inline-flex; align-items:center; gap:8px; min-height:44px; width:fit-content; color:var(--primary); text-decoration:none; font-weight:600; }
-
-.hero:global(.public-kas-hero) { gap:4px; padding:16px 0 8px; }
-.hero:global(.public-kas-hero) p { font-size:12px; line-height:1.45; }

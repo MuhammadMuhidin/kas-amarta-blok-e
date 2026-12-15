@@ -191,7 +191,7 @@ test("desktop behavior follows the public navigation breakpoint",()=>{
   assert.match(css,/@media\(min-width:1024px\)\s*\{[^}]*repeat\(4,minmax\(0,1fr\)\)/);
 });
 
-test("all public page titles share one responsive font size without modifying brand or descriptions",()=>{
+test("all public page titles share one responsive font size and compact introduction",()=>{
   const css=read("app/public-design.css");
   const hero=read("components/public/PublicHero.module.css");
   assert.match(css,/:root\s*\{\s*--public-page-title-size:22px/);
@@ -201,6 +201,19 @@ test("all public page titles share one responsive font size without modifying br
   for(const selector of [/\.public-login-card h1\s*\{([^}]+)\}/,/\.public-report-heading h1\s*\{([^}]+)\}/]){
     assert.match(css.match(selector)[1],/font-size:var\(--public-page-title-size,22px\)/);
   }
-  assert.match(hero,/\.hero p\s*\{[^}]*font-size:15px/);
-  assert.match(hero,/\.hero:global\(\.public-kas-hero\) p\s*\{[^}]*font-size:12px/);
+  assert.match(hero,/\.hero p\s*\{[^}]*font-size:12px/);
+  assert.doesNotMatch(hero,/\.hero:global\(\.public-kas-hero\)/);
+});
+
+test("public header and page introductions use the same gutters and stable compact spacing",()=>{
+  const css=read("app/public-design.css");
+  const nav=read("components/public/PublicBottomNav.css");
+  const hero=read("components/public/PublicHero.module.css");
+  assert.match(css,/:root\s*\{[^}]*--public-gutter:clamp\(16px,3vw,32px\)[^}]*--public-max:1100px/);
+  assert.match(css,/\.public-home-hero-wrap\s*\{[^}]*box-sizing:border-box/);
+  assert.match(css,/\.public-home-hero-wrap, body:[^\n]*padding-inline:var\(--public-gutter,16px\)!important/);
+  assert.match(nav,/\.public-header-inner\s*\{[^}]*max-width:var\(--public-max,1100px\)[^}]*padding:12px var\(--public-gutter,16px\)/);
+  assert.match(hero,/\.hero\s*\{[^}]*gap:4px[^}]*padding:16px 0 8px/);
+  assert.match(nav,/\.public-brand strong\s*\{[^}]*font-size:15px/);
+  assert.match(nav,/\.public-brand small\s*\{[^}]*font-size:12px/);
 });

@@ -1,6 +1,6 @@
 body:has(.public-site-header) .public-theme-button { position:absolute!important;width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important;padding:0!important;border:0!important;clip-path:inset(50%)!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important; }
 .public-site-header { background:var(--surface); border-bottom:1px solid var(--border); color:var(--text); width:100%; }
-.public-header-inner { box-sizing:border-box; width:100%; max-width:1100px; margin:auto; padding:12px clamp(16px,3vw,32px); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.public-header-inner { box-sizing:border-box; width:100%; max-width:var(--public-max,1100px); margin:auto; padding:12px var(--public-gutter,16px); display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .public-brand { min-width:0; display:grid; gap:2px; color:var(--text); text-decoration:none; line-height:1.35; overflow-wrap:anywhere; }
 .public-brand strong { font-size:15px; font-weight:650; }
 .public-brand small { color:var(--muted); font-size:12px; }
