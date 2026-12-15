@@ -11,10 +11,6 @@ body:has(.public-site-header) :is(.request-page,.pengaduan-page,.public-kas-page
 body:has(.public-site-header) :is(.request-page,.pengaduan-page,.public-kas-page,.timeline-page) :is(button,input,textarea,select):focus-visible,.public-site-header :focus-visible,.public-bottom-nav :focus-visible,.public-more-menu :focus-visible,.public-login-shell :focus-visible,.public-report-page :focus-visible { outline:2px solid var(--primary);outline-offset:2px; }
 .public-page-intro[data-enter],.public-login-card[data-enter] { animation:publicEnter .28s ease-out both; }
 @keyframes publicEnter { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
-.public-quick-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 20px; }
-.public-quick-links a { min-width:0; min-height:82px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:12px; border-radius:var(--public-radius,10px); color:var(--text); background:var(--surface); text-decoration:none; font-size:14px; font-weight:600; }
-.public-quick-links a > svg:first-child { grid-column:1/-1;color:var(--primary); }
-.public-quick-links a > svg:last-child { color:var(--muted); }
 .public-section-heading { border-top:1px solid var(--border); padding-top:16px; margin:0!important; font-size:20px!important; font-weight:650!important; }
 body:has(.public-site-header) .timeline-page .timeline-story-rail { display:grid; grid-template-columns:repeat(auto-fill,minmax(60px,1fr)); gap:8px; overflow:visible; padding:8px 0; }
 body:has(.public-site-header) .timeline-story-item { width:100%; min-width:0; }
@@ -133,7 +129,6 @@ body:has(.public-site-header) .request-modal-box { overflow-x:hidden; }
 .public-report-loading,.public-report-error { padding:12px;color:var(--muted);font-size:14px; }
 @media(min-width:768px) {
  body:has(.public-site-header) :is(.public-kas-page,.request-page,.pengaduan-page,.timeline-page) { padding-bottom:40px!important; }
- .public-quick-links { grid-template-columns:repeat(3,minmax(0,1fr)); }
  body:has(.public-site-header) .public-kas-tabs { grid-template-columns:repeat(4,minmax(0,1fr)); }
  body:has(.public-site-header) .public-payment-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
  body:has(.public-site-header) .request-page { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start; }
@@ -153,11 +148,8 @@ body:has(.public-site-header) .request-modal-box { overflow-x:hidden; }
  .public-payment-item { padding:9px; }
 }
 @media(hover:hover) {
- .public-quick-links a,.public-payment-item,.public-primary-button,.public-secondary-button { transition:transform .16s ease,background .16s ease; }
- .public-quick-links a:hover,.public-payment-item:hover { transform:translateY(-2px); }
  .public-primary-button:active,.public-secondary-button:active { transform:translateY(1px); }
 }
-@media(prefers-reduced-motion:reduce) { .public-page-intro,.public-login-card { animation:none!important; } .public-quick-links a,.public-payment-item,.public-primary-button,.public-secondary-button { transition:none!important; transform:none!important; } }
 
 /* Last-mile wrapping for dynamic values, small screens and the six existing themes. */
 body:has(.public-site-header) .public-insight-summary .insight-row.final-balance { grid-template-columns:minmax(0,1fr); }

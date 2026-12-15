@@ -8,11 +8,20 @@ test("all public routes are included in theme lifecycle",()=>{
     for(const route of ["/","/kas","/pengajuan","/pengaduan","/login","/report"]) assert.ok(source.includes('"'+route+'"'),path+" "+route);
   }
 });
-test("public navigation has five actions and wrapping labels",()=>{
+test("public navigation has three actions and no duplicate shortcuts",()=>{
   const source=read("components/public/PublicBottomNav.js");
   const css=read("components/public/PublicBottomNav.css");
-  for(const route of ["/","/kas","/pengajuan","/pengaduan","/login"]) assert.ok(source.includes('"'+route+'"'));
-  assert.match(css,/repeat\(5,minmax\(0,1fr\)\)/);
+  const primary=source.match(/const links = \[([\s\S]*?)\];/)[1];
+  const services=source.match(/const services = \[([\s\S]*?)\];/)[1];
+  assert.deepEqual([...primary.matchAll(/path: "([^"]+)"/g)].map(m=>m[1]), ["/","/kas"]);
+  assert.deepEqual([...services.matchAll(/path: "([^"]+)"/g)].map(m=>m[1]), ["/pengajuan","/pengaduan"]);
+  assert.match(source,/links\.map\(item => navLink\(item\)\)\}\{moreButton\(\)\}/);
+  assert.match(source,/links\.map\(item => navLink\(item, true\)\)\}\{moreButton\(true\)\}/);
+  assert.match(source,/open \|\| serviceActive/);
+  assert.match(source,/href="\/login"/);
+  assert.match(source,/onClick=\{theme\}/);
+  assert.doesNotMatch(read("app/page.js"), /public-quick-links/);
+  assert.match(css,/repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(css,/\.public-nav-link span\s*\{[^}]*white-space:normal/);
   assert.doesNotMatch(css,/text-overflow:\s*ellipsis/);
 });

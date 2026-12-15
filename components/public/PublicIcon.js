@@ -14,6 +14,7 @@ export default function PublicIcon({ name, size = 20, ...props }) {
     arrow: <path d="M7 17 17 7M7 7h10v10"/>,
     left: <path d="m12 5-7 7 7 7M5 12h15"/>,
     right: <path d="m9 6 6 6-6 6"/>,
+    down: <path d="m6 9 6 6 6-6"/>,
     search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></>,
     upload: <path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/>,

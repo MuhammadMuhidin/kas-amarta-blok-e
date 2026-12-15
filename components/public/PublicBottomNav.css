@@ -11,11 +11,15 @@ body:has(.public-site-header) .public-theme-button { position:absolute!important
 .public-nav-link.is-active { color:var(--primary); }
 .public-nav-link.is-active::after { content:""; width:14px; height:2px; background:currentColor; border-radius:2px; }
 .public-nav-link:not(.is-active)::after { content:""; width:14px; height:2px; }
-.public-bottom-nav { position:fixed; inset:auto 0 0; z-index:9000; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:stretch; gap:0; padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--border); background:var(--surface); }
+.public-bottom-nav { position:fixed; inset:auto 0 0; z-index:9000; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:0; padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--border); background:var(--surface); }
 .public-more-menu { position:fixed; z-index:9100; right:12px; bottom:calc(80px + env(safe-area-inset-bottom,0px)); width:min(320px,calc(100% - 24px)); max-height:calc(100dvh - 100px); overflow:auto; box-sizing:border-box; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:12px; box-shadow:var(--shadow); padding:12px; }
 .public-more-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-left:8px; }
-.public-more-menu > a,.public-more-menu > button { display:grid; grid-template-columns:20px minmax(0,1fr) 16px; gap:10px; align-items:center; width:100%; min-height:48px; padding:10px 8px; border:0; border-bottom:1px solid var(--border); text-align:left; text-decoration:none; font:inherit; color:var(--text); background:none; cursor:pointer; box-sizing:border-box; overflow-wrap:anywhere; }
-.public-more-menu > :last-child { border-bottom:0; }
+.public-more-section > a,.public-more-section > button { display:grid; grid-template-columns:20px minmax(0,1fr) 16px; gap:10px; align-items:center; width:100%; min-height:48px; padding:10px 8px; border:0; text-align:left; text-decoration:none; font:inherit; color:var(--text); background:none; cursor:pointer; box-sizing:border-box; overflow-wrap:anywhere; }
+.public-more-section { padding:8px 0 0; }
+.public-more-section + .public-more-section { margin-top:8px; border-top:1px solid var(--border); }
+.public-more-section h2 { font:inherit; font-size:12px; font-weight:600; color:var(--muted); margin:4px 8px; }
+.public-more-section > a[aria-current="page"] { color:var(--primary); background:var(--surface-soft); border-radius:8px; }
+.public-more-section > a,.public-more-section > button { border-radius:8px; }
 .public-more-menu svg { color:var(--primary); }
-@media(min-width:768px) { .public-bottom-nav{display:none} .public-desktop-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto} .public-desktop-nav .public-nav-link{padding:8px 10px;min-height:44px;border-radius:8px} .public-desktop-nav .public-nav-link span{font-size:14px} .public-desktop-nav .public-nav-link.is-active{background:var(--surface-soft)} .public-more-menu{bottom:auto;top:70px;right:max(16px,calc((100vw - 1100px)/2 + 16px))} }
-@media(hover:hover){.public-nav-link:hover,.public-menu-toggle:hover,.public-more-menu > a:hover,.public-more-menu > button:hover{background:var(--surface-soft)}}
+@media(min-width:768px) { .public-bottom-nav{display:none} .public-desktop-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto} .public-desktop-nav .public-nav-link{padding:8px 10px;min-height:44px;border-radius:8px;flex-direction:row;position:relative} .public-desktop-nav .public-nav-link::after{position:absolute;bottom:3px;left:calc(50% - 7px)} .public-desktop-nav .public-nav-link span{font-size:14px} .public-desktop-nav .public-nav-link.is-active{background:var(--surface-soft)} .public-more-menu{bottom:auto;top:70px;right:max(16px,calc((100vw - 1100px)/2 + 16px))} }
+@media(hover:hover){.public-nav-link:hover,.public-menu-toggle:hover,.public-more-section > a:hover,.public-more-section > button:hover{background:var(--surface-soft)}}

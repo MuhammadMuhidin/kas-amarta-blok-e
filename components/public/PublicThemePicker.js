@@ -223,6 +223,8 @@ export default function PublicThemePicker() {
       <button
         type="button"
         className="public-theme-button"
+        tabIndex={-1}
+        aria-hidden="true"
         onClick={() => setOpen(true)}
         aria-label="Pilih tema"
         title="Tema Tampilan"
