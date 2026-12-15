@@ -20,13 +20,34 @@ const inlineSelectStyle = {
 };
 
 function formatDate(date) {
-  if (!date) return "-";
+  if (!date) return "&#8212;";
 
   return new Date(date).toLocaleDateString("en-US", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+}
+
+function formatDateInput(date) {
+  if (!date) return "";
+  return String(date).slice(0, 10);
+}
+
+function renderEditableDate(person, field, saving, confirmState, askUpdate) {
+  const key = `${person.id}-${field}`;
+  const isConfirming = confirmState?.person?.id === person.id && confirmState?.field === field;
+
+  return (
+    <input
+      type="date"
+      className="admin-inline-date"
+      value={isConfirming ? confirmState.value : formatDateInput(person[field])}
+      disabled={saving || confirmState?.loading}
+      onChange={(e) => askUpdate(person, field, e.target.value)}
+      style={{ width: "100%", padding: "2px 6px", textAlign: "center" }}
+    />
+  );
 }
 
 function defaultRowClassName(_, index) {
@@ -143,7 +164,7 @@ export default function PersonalTable({
                 <td className="admin-td">{person.name}</td>
                 <td className="admin-td">{renderEditableSelect(person, "trash")}</td>
                 <td className="admin-td">{renderEditableSelect(person, "active")}</td>
-                <td className="admin-td">{formatDate(person.join_date)}</td>
+                <td className="admin-td">{renderEditableDate(person, "join_date", savingKey === `${person.id}-join_date`, confirmState, askUpdate)}</td>
               </tr>
             ))}
           </tbody>
