@@ -2,13 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import LoadingButtonContent from "@/components/admin/LoadingButtonContent";
+import { fieldValue, getMemberChanges, readMemberDraft, validateMemberChanges } from "@/lib/memberEdit.mjs";
 
 const fields = ["active", "trash", "join_date"];
 const labels = { active: "Active", trash: "Trash", join_date: "Join Date" };
-
-function fieldValue(person, field) {
-  return field === "join_date" ? String(person[field] || "").slice(0, 10) : String(person[field] || "");
-}
 
 function formatDate(value) {
   const date = String(value || "").slice(0, 10);
@@ -57,8 +54,7 @@ function EditMemberDialog({ person, onUpdateMember, onDismiss }) {
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const changes = fields.filter(field => draft[field] !== fieldValue(original, field));
-  const valid = changes.every(field => field === "join_date" ? !!draft.join_date : ["Y", "N"].includes(draft[field]));
+  const changes = getMemberChanges(original, draft);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -73,7 +69,13 @@ function EditMemberDialog({ person, onUpdateMember, onDismiss }) {
   }
 
   async function save() {
-    if (busyRef.current || !valid || !changes.length) return;
+    if (busyRef.current) return;
+    const validationError = validateMemberChanges(original, draft);
+    if (validationError) {
+      setError(validationError);
+      setConfirming(false);
+      return;
+    }
     busyRef.current = true;
     setSaving(true);
     setError("");
@@ -98,17 +100,25 @@ function EditMemberDialog({ person, onUpdateMember, onDismiss }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    if (confirming) void save();
-    else if (valid && changes.length) {
-      setError("");
-      setConfirming(true);
+    if (busyRef.current) return;
+    if (confirming) {
+      void save();
+      return;
     }
+    // Read the native controls rather than relying on React date change events.
+    const form = event.currentTarget;
+    const nextDraft = readMemberDraft(new FormData(form), draft);
+    const dateInput = form.elements.namedItem("join_date");
+    const validationError = dateInput?.validity.badInput ? "Select a valid Join Date." : validateMemberChanges(original, nextDraft);
+    setDraft(nextDraft);
+    setError(validationError);
+    if (!validationError) setConfirming(true);
   }
 
   return (
     <dialog ref={dialogRef} className="member-edit-dialog" aria-labelledby="member-edit-title"
       onCancel={event => { event.preventDefault(); dismiss(); }}>
-      <form onSubmit={handleSubmit} className="member-edit-form">
+      <form onSubmit={handleSubmit} noValidate className="member-edit-form">
         <div className="member-edit-header">
           <h3 id="member-edit-title">{confirming ? "Confirm Change" : "Edit Member"}</h3>
           <button type="button" className="member-icon-button" aria-label="Close" onClick={dismiss} disabled={saving}><MemberIcon name="close"/></button>
@@ -124,16 +134,16 @@ function EditMemberDialog({ person, onUpdateMember, onDismiss }) {
           <>
             {["active", "trash"].map(field => <fieldset key={field} className="member-edit-field" disabled={saving}>
               <legend>{labels[field]}</legend>
-              <div className="member-radio-options">{["Y", "N"].map(value => <label key={value}><input type="radio" name={field} value={value} checked={draft[field] === value} onChange={() => setDraft(prev => ({ ...prev, [field]: value }))}/>{value === "Y" ? "Yes" : "No"}</label>)}</div>
+              <div className="member-radio-options">{["Y", "N"].map(value => <label key={value}><input type="radio" name={field} value={value} defaultChecked={draft[field] === value}/>{value === "Y" ? "Yes" : "No"}</label>)}</div>
             </fieldset>)}
             <label className="member-edit-date">Join Date
-              <input type="date" className="admin-input" value={draft.join_date} disabled={saving} onChange={event => setDraft(prev => ({ ...prev, join_date: event.target.value }))}/>
+              <input type="date" name="join_date" className="admin-input" defaultValue={draft.join_date} disabled={saving}/>
             </label>
           </>
         )}
         <div className="member-edit-actions">
           <button type="button" className="member-secondary" disabled={saving} onClick={() => confirming ? setConfirming(false) : dismiss()}>{confirming ? "Back" : "Cancel"}</button>
-          <button type="submit" className="member-primary" disabled={saving || !valid || !changes.length}>
+          <button type="submit" className="member-primary" disabled={saving}>
             <LoadingButtonContent loading={saving} loadingText="Saving...">{confirming ? "Continue" : "Save Changes"}</LoadingButtonContent>
           </button>
         </div>
