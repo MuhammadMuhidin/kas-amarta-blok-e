@@ -30,7 +30,7 @@ const perPageInsight = 4;
 const chunk = 20;
 const desktopPaymentChunk = 40;
 const desktopArrearsChunk = 20;
-const desktopQuery = "(min-width: 1024px)";
+const desktopQuery = "(min-width: 768px)";
 
 function subscribeDesktop(callback) {
   const media = window.matchMedia(desktopQuery);

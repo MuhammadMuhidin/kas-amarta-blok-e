@@ -154,7 +154,7 @@ test("desktop cash payment and arrears extend vertically while mobile pagination
   const arrears=read("components/public/tabs/ArrearsTab.js");
   const skeleton=read("components/public/PublicRouteSkeleton.js");
   const css=read("app/public-design.css");
-  assert.match(client,/const desktopQuery = "\(min-width: 1024px\)"/);
+  assert.match(client,/const desktopQuery = "\(min-width: 768px\)"/);
   assert.match(client,/const desktopPaymentChunk = 40/);
   assert.match(client,/const desktopArrearsChunk = 20/);
   assert.match(client,/const perPagePay = 20/);
@@ -168,15 +168,25 @@ test("desktop cash payment and arrears extend vertically while mobile pagination
     assert.match(source,/onClick=\{onLoadMore\}>Muat lebih banyak/);
   }
   assert.match(skeleton,/public-kas-skeleton-grid[\s\S]*?length: 40/);
-  assert.match(css,/@media\(max-width:1023px\)\s*\{\s*\.public-kas-skeleton-grid > :nth-child\(n\+11\)\s*\{ display:none; \}/);
+  assert.match(css,/@media\(width < 768px\)\s*\{\s*\.public-kas-skeleton-grid > :nth-child\(n\+11\)\s*\{ display:none; \}/);
 });
 
 test("desktop PDF report fills available viewport without changing mobile viewer",()=>{
   const css=read("app/public-design.css");
   assert.match(css,/\.public-report-viewer\s*\{[^}]*height:clamp\(320px,70dvh,900px\)/);
-  const desktop=css.match(/@media\(min-width:1024px\)\s*\{([\s\S]*?)\n\}/)[1];
+  const desktop=css.match(/@media\(min-width:768px\)\s*\{([\s\S]*?)\n\}/)[1];
   assert.match(desktop,/\.public-report-page\s*\{[^}]*display:flex[^}]*flex-direction:column[^}]*height:100dvh/);
   assert.match(desktop,/\.public-report-card\s*\{[^}]*flex:1 1 auto[^}]*min-height:0/);
   assert.match(desktop,/\.public-report-viewer\s*\{[^}]*flex:1 1 0[^}]*min-height:0[^}]*height:auto/);
   assert.match(read("app/report/page.js"),/defaultScale=\{SpecialZoomLevel.PageFit\}/);
+});
+
+test("desktop behavior follows the public navigation breakpoint",()=>{
+  const nav=read("components/public/PublicBottomNav.css");
+  const client=read("components/public/PublicPageClient.js");
+  const css=read("app/public-design.css");
+  assert.match(nav,/@media\(min-width:768px\)/);
+  assert.match(client,/const desktopQuery = "\(min-width: 768px\)"/);
+  assert.match(css,/@media\(min-width:768px\)\s*\{[\s\S]*?\.public-report-viewer\s*\{[^}]*flex:1 1 0/);
+  assert.match(css,/@media\(min-width:1024px\)\s*\{[^}]*repeat\(4,minmax\(0,1fr\)\)/);
 });
