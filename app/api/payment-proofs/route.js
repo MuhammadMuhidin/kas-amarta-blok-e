@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { enforceRateLimit, RATE_LIMIT_SCOPES } from "@/lib/rateLimit";
-import { listPublicPaymentConfirmations, submitPaymentProof } from "@/features/paymentProof/paymentProofService";
+import { listPublicPaymentConfirmations, submitPaymentProof, notifyAdminPaymentProofSubmitted } from "@/features/paymentProof/paymentProofService";
 import { findPaymentProofById } from "@/features/paymentProof/paymentProofRepository";
 import { queuePaymentProofSubmittedNotification } from "@/lib/notificationQueue";
-import { notifyAdminPaymentProofSubmitted } from "@/features/paymentProof/paymentProofService";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
