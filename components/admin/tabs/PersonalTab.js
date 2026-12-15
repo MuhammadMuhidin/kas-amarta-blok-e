@@ -102,7 +102,7 @@ function MemberListPanel({
   });
 
   return (
-    <div id="personal-list-panel" role="tabpanel" className="admin-card">
+    <div id="personal-list-panel" className="admin-card member-panel">
       <div className="member-panel-header">
         <h3>Member List</h3>
         <button type="button" className="member-primary" onClick={onAdd}>+ Add Member</button>

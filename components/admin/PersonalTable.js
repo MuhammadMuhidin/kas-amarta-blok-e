@@ -58,7 +58,7 @@ function EditMemberDialog({ person, onUpdateMember, onDismiss }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const changes = fields.filter(field => draft[field] !== fieldValue(original, field));
-  const valid = ["Y", "N"].includes(draft.active) && ["Y", "N"].includes(draft.trash) && !!draft.join_date;
+  const valid = changes.every(field => field === "join_date" ? !!draft.join_date : ["Y", "N"].includes(draft[field]));
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -127,7 +127,7 @@ function EditMemberDialog({ person, onUpdateMember, onDismiss }) {
               <div className="member-radio-options">{["Y", "N"].map(value => <label key={value}><input type="radio" name={field} value={value} checked={draft[field] === value} onChange={() => setDraft(prev => ({ ...prev, [field]: value }))}/>{value === "Y" ? "Yes" : "No"}</label>)}</div>
             </fieldset>)}
             <label className="member-edit-date">Join Date
-              <input type="date" className="admin-input" required value={draft.join_date} disabled={saving} onChange={event => setDraft(prev => ({ ...prev, join_date: event.target.value }))}/>
+              <input type="date" className="admin-input" value={draft.join_date} disabled={saving} onChange={event => setDraft(prev => ({ ...prev, join_date: event.target.value }))}/>
             </label>
           </>
         )}

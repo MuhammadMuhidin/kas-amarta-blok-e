@@ -46,7 +46,7 @@
 .member-col-trash { width: 11%; }
 .member-col-status { width: 17%; }
 .member-col-date { width: 18%; }
-.member-col-edit { width: 48px; }
+.member-col-edit { width: 56px; }
 .member-table th, .member-table td { padding: 9px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--admin-border); overflow-wrap: anywhere; }
 .member-table th { background: var(--admin-row); font-size: 12px; font-weight: 650; }
 .member-table tbody tr:nth-child(even) { background: var(--admin-row); }
@@ -55,7 +55,7 @@
 .member-icon-button { display: inline-grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; padding: 0; border: 0; border-radius: 8px; color: var(--admin-muted); background: transparent; }
 .member-icon-button:hover { background: var(--admin-primary-soft); color: var(--admin-text); }
 .member-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.member-edit-dialog { box-sizing: border-box; width: min(420px,calc(100% - 24px)); max-height: calc(100dvh - 24px); margin: auto; overflow-y: auto; border: 1px solid var(--admin-border); border-radius: 16px; background: var(--admin-card); color: var(--admin-text); padding: 16px; box-shadow: 0 18px 60px #0004; }
+.member-edit-dialog { position: fixed; inset: 0; box-sizing: border-box; width: min(420px,calc(100% - 24px)); max-height: calc(100dvh - 24px); margin: auto; overflow-y: auto; border: 1px solid var(--admin-border); border-radius: 16px; background: var(--admin-card); color: var(--admin-text); padding: 16px; box-shadow: 0 18px 60px #0004; }
 .member-edit-dialog::backdrop { background: #0008; }
 .member-edit-form { display: grid; gap: 14px; min-width: 0; }
 .member-edit-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
