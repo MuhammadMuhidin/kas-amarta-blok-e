@@ -273,7 +273,7 @@ export default function Login() {
     }
   }
 
-  if (checkingSession) return null;
+  if (checkingSession) return <main className="public-login-shell"><section className="public-login-card" role="status" aria-label="Checking session"><div className="public-login-mark"><PublicIcon name="shield" size={26}/></div><h1>Amarta Secure Access</h1><p>Checking session...</p></section></main>;
 
   return (
     <main className="public-login-shell">

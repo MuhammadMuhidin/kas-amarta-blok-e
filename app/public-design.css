@@ -158,3 +158,47 @@ body:has(.public-site-header) .request-modal-box { overflow-x:hidden; }
  .public-primary-button:active,.public-secondary-button:active { transform:translateY(1px); }
 }
 @media(prefers-reduced-motion:reduce) { .public-page-intro,.public-login-card { animation:none!important; } .public-quick-links a,.public-payment-item,.public-primary-button,.public-secondary-button { transition:none!important; transform:none!important; } }
+
+/* Last-mile wrapping for dynamic values, small screens and the six existing themes. */
+body:has(.public-site-header) .public-insight-summary .insight-row.final-balance { grid-template-columns:minmax(0,1fr); }
+body:has(.public-site-header) .public-insight-summary .insight-row > div { min-width:0;max-width:100%;flex-wrap:wrap; }
+body:has(.public-site-header) .public-insight-summary .insight-row > :last-child { max-width:100%; }
+body:has(.public-site-header) .public-insight-summary .insight-link { min-height:36px; }
+body:has(.public-site-header) .public-theme-modal { box-sizing:border-box; width:100%; max-height:calc(100dvh - 32px); overflow:auto; border-radius:12px; }
+body:has(.public-site-header) .public-theme-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+body:has(.public-site-header) .public-theme-card { min-width:0;white-space:normal;overflow-wrap:anywhere; }
+body:has(.public-site-header) .public-theme-palette { flex-wrap:wrap; }
+body:has(.public-site-header) .request-meta-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); }
+body:has(.public-site-header) .request-meta-grid > div { min-width:0; }
+body:has(.public-site-header) .request-modal-actions { flex:0 1 auto; }
+body:has(.public-site-header) .request-modal-close { flex-shrink:0; }
+body:has(.public-site-header) .request-modal-box { box-sizing:border-box; }
+body:has(.public-site-header) .request-file-picker > span, body:has(.public-site-header) .pengaduan-file-picker > span { flex-shrink:0; }
+body:has(.public-site-header) .resident-header { display:flex;justify-content:space-between;align-items:center;gap:8px; }
+body:has(.public-site-header) .resident-header .resident-house { margin:0;min-width:0; }
+.public-modal-close { display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;border:0;border-radius:8px;background:var(--surface-soft);color:var(--text);cursor:pointer; }
+body:has(.public-site-header) .public-kas-page .resident-section { min-width:0;border-color:var(--border); }
+body:has(.public-site-header) .public-kas-page .resident-value { min-width:0;white-space:normal;overflow-wrap:anywhere; }
+body:has(.public-site-header) .timeline-page .timeline-collage.photo-count-2 { grid-template-rows:minmax(0,1fr); }
+body:has(.public-site-header) .timeline-page .timeline-collage.photo-count-3 { grid-template-rows:repeat(2,minmax(0,1fr)); }
+body:has(.public-site-header) .timeline-page :is(.timeline-collage-main,.timeline-collage-side) { min-height:0; }
+body:has(.public-site-header) .timeline-collage-overlay { padding:4px;text-align:center; }
+body:has(.public-site-header) .timeline-collage-overlay strong { font-size:clamp(13px,3vw,20px); }
+body:has(.public-site-header) .timeline-collage-overlay small { font-size:11px;line-height:1.25; }
+body:has(.public-site-header) .timeline-gallery-modal { overflow-y:auto; }
+body:has(.public-site-header) .timeline-gallery-photo-wrap { min-height:120px;flex-shrink:0; }
+body:has(.public-site-header) .timeline-gallery-swipe-hint { width:max-content;max-width:calc(100% - 20px);white-space:normal;text-align:center; }
+body:has(.public-site-header) .timeline-reaction-picker button { display:grid;justify-items:center;gap:4px;padding:5px 2px;border-radius:8px; }
+body:has(.public-site-header) .timeline-reaction-picker button small { position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:10px;line-height:1.2;white-space:normal;text-align:center; }
+body:has(.public-site-header) .timeline-page .timeline-story-rail { grid-template-columns:repeat(auto-fill,minmax(68px,1fr)); }
+body:has(.public-site-header) .public-payment-item .public-payment-status { overflow-wrap:anywhere;white-space:normal; }
+body:has(.public-site-header) .public-kas-page .public-cash-summary strong { white-space:normal;overflow-wrap:anywhere; }
+@media(max-width:420px) {
+ body:has(.public-site-header) .public-insight-summary :is(.insight-row,.insight-row-final) { grid-template-columns:minmax(0,1fr); }
+ body:has(.public-site-header) .public-insight-summary .insight-action { justify-content:flex-start; }
+ body:has(.public-site-header) .public-insight-summary .insight-value-stack { align-items:flex-start; }
+ body:has(.public-site-header) .request-meta-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(prefers-reduced-motion:reduce) {
+ body:has(.public-site-header) :is(.request-progress-dot,.request-progress-step,.timeline-card,.timeline-collage img,.timeline-story-ring,.timeline-reaction-picker button) { animation:none!important;transition:none!important; }
+}

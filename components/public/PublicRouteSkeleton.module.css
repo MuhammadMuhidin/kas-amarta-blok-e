@@ -163,3 +163,15 @@
   .line::after,
   .circle::after { animation: none; }
 }
+
+/* Match responsive portal content during hydration. */
+.page { max-width:1100px;padding-inline:var(--public-gutter,16px); }
+.hero { justify-items:start;padding-inline:0; }
+.heroTitle,.heroText,.heroTextShort { max-width:100%; }
+.tab { min-height:64px;border-radius:8px; }
+.summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.summaryItem:first-child { grid-column:1/-1;height:84px; }
+.grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.gridItem { height:86px; }
+.requestList { min-height:auto; }
+@media(min-width:768px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));}.requestList{grid-template-columns:repeat(2,minmax(0,1fr));}.page{padding-bottom:40px;}}

@@ -14,7 +14,7 @@ export default function ReceiptPreviewModal({
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-box" onClick={(event) => event.stopPropagation()}>
         <div className="modal-header">
-          <div className="modal-title">Preview Nota</div>
+          <div className="resident-header"><div className="modal-title">Preview Nota</div><button type="button" className="public-modal-close" onClick={onClose} aria-label="Tutup preview nota">×</button></div>
         </div>
 
         <div style={{ marginBottom: 12, color: "var(--muted)", fontSize: 13, fontWeight: 600 }}>

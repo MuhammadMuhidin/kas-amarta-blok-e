@@ -107,7 +107,7 @@ export default function InsightTab({
           <span className="insight-label">Pengeluaran bulan {insight?.lastMonth?.month}</span>
 
           <div className="insight-action">
-            <strong style={{ color: "#dc3545" }}>{formatMoney(animatedLastMonthExpense)}</strong>
+            <strong style={{ color: "var(--danger)" }}>{formatMoney(animatedLastMonthExpense)}</strong>
 
             <button
               className="insight-link"
@@ -140,7 +140,7 @@ export default function InsightTab({
 
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
             <div className="insight-value-stack">
-              <strong style={{ color: "#dc3545" }}>{formatMoney(animatedCurrentMonthExpense)}</strong>
+              <strong style={{ color: "var(--danger)" }}>{formatMoney(animatedCurrentMonthExpense)}</strong>
 
               <span className={`insight-delta ${expenseDelta > 0 ? "bad" : expenseDelta < 0 ? "good" : "neutral"}`}>
                 {expenseDelta > 0 ? "↑naik " : expenseDelta < 0 ? "↓turun" : "•tetap"}{" "}
