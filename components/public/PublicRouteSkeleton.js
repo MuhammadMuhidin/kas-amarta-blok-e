@@ -52,23 +52,25 @@ function HomeSkeleton() {
 }
 
 function KasSkeleton({ includeHero = true }) {
-  const className = includeHero ? styles.page : `${styles.page} ${styles.contentOnly}`;
+  const className = includeHero ? styles.page : styles.kasContent;
 
   return (
     <main className={className} role="status" aria-label="Memuat data kas warga">
       {includeHero ? <HeroSkeleton /> : null}
-      <div className={styles.tabs} aria-hidden="true">
+      <div className="tab public-kas-tabs" aria-hidden="true">
         {Array.from({ length: 4 }).map((_, index) => (
           <span className={`${styles.block} ${styles.tab}`} key={index} />
         ))}
       </div>
-      <div className={styles.summary} aria-hidden="true">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <span className={`${styles.block} ${styles.summaryItem}`} key={index} />
-        ))}
+      <div className="public-payment-period" aria-hidden="true">
+        <span className={`${styles.line} ${styles.periodLabel}`} />
+        <span className={`${styles.block} ${styles.periodSelect}`} />
       </div>
-      <div className={styles.grid} aria-hidden="true">
-        {Array.from({ length: 10 }).map((_, index) => (
+      <div className={styles.kasHeading} aria-hidden="true">
+        <span className={`${styles.line} ${styles.heading}`} />
+      </div>
+      <div className="pay-grid public-payment-grid public-kas-skeleton-grid" aria-hidden="true">
+        {Array.from({ length: 40 }).map((_, index) => (
           <span className={`${styles.block} ${styles.gridItem}`} key={index} />
         ))}
       </div>

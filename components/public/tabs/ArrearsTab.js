@@ -1,63 +1,13 @@
 "use client";
-
 import { formatPeriod } from "@/lib/public/publicFormatters";
-
-export default function ArrearsTab({
-  active,
-  insightResult,
-  totalPageInsight,
-  perPageInsight,
-  insightSlideIndex,
-  setInsightSlideIndex,
-}) {
-  return (
-    <div className={!active ? "hidden" : ""}>
-      <h2>Laporan Tunggakan Saat ini</h2>
-
-      {insightResult.length > 0 ? (
-        <>
-          <div
-            className="insight-slider"
-            onScroll={(event) => {
-              const width = event.currentTarget.clientWidth;
-              const index = Math.round(event.currentTarget.scrollLeft / width);
-              setInsightSlideIndex(index);
-            }}
-          >
-            {Array.from({ length: totalPageInsight }).map((_, pageIndex) => {
-              const items = insightResult.slice(
-                pageIndex * perPageInsight,
-                (pageIndex + 1) * perPageInsight,
-              );
-
-              return (
-                <div className="insight-slide-page" key={pageIndex}>
-                  {items.map((result, index) => (
-                    <div key={index} className="insight-card">
-                      <b>
-                        {pageIndex * perPageInsight + index + 1}. {result.house}
-                      </b>
-
-                      <div>• Nunggak: {result.jumlah} periode</div>
-                      <div>• Periode: {result.unpaid.map(formatPeriod).join(", ")}</div>
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-
-          {totalPageInsight > 1 && (
-            <div className="insight-dots">
-              {Array.from({ length: totalPageInsight }).map((_, index) => (
-                <span key={index} className={insightSlideIndex === index ? "active" : ""} />
-              ))}
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="insight-card">Tidak ada tunggakan.</div>
-      )}
-    </div>
-  );
+import PublicKasPagination from "@/components/public/PublicKasPagination";
+export default function ArrearsTab({active,insightResult,totalPageInsight,perPageInsight,insightSlideIndex,setInsightSlideIndex,isDesktop,loadedCount,onLoadMore}) {
+  const page=Math.min(insightSlideIndex,Math.max(0,totalPageInsight-1));
+  const items = isDesktop ? insightResult.slice(0, loadedCount) : insightResult.slice(page * perPageInsight, (page + 1) * perPageInsight);
+  return <section className={active?"public-arrears-panel":"hidden"}>
+    <h2>Laporan Tunggakan Saat ini</h2>
+    {insightResult.length ? <div className="public-arrears-list">{items.map((result,index)=><article className="public-arrears-row" key={result.house||index}><div><strong>{result.house}</strong><span>{result.jumlah} periode</span></div><p>{result.unpaid.map(formatPeriod).join(", ")}</p></article>)}</div> : <p className="public-empty">Tidak ada tunggakan.</p>}
+    {isDesktop && loadedCount < insightResult.length && <button type="button" className="public-secondary-button public-kas-load-more" onClick={onLoadMore}>Muat lebih banyak</button>}
+    {!isDesktop && totalPageInsight>1 && <PublicKasPagination page={page} totalPages={totalPageInsight} onPageChange={setInsightSlideIndex}/>}
+  </section>;
 }

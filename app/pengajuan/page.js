@@ -316,7 +316,14 @@ export default function PengajuanPage() {
       const res = await fetch(APPROVAL_REQUESTS_API, { cache: "no-store" });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Gagal membaca master pengajuan");
-      setMasters(result.masters || []);
+      setMasters((result.masters || []).map((master) => ({
+        ...master,
+        fields_schema: (master.fields_schema || []).map((field) =>
+          field.key === "requester_house" || (field.type === "text" && /^nomor\s+(?:blok|rumah)$/i.test(String(field.label || "").trim()))
+            ? { ...field, label: "Nomor Rumah", placeholder: "E3-3" }
+            : field
+        ),
+      })));
       setSelectedCode((current) => current && result.masters?.some((master) => master.code === current) ? current : result.masters?.[0]?.code || "");
     } catch (err) {
       showMessage(err.message, "error");
@@ -452,7 +459,7 @@ export default function PengajuanPage() {
       <section className="request-card request-check-card">
         <div className="request-card-header"><div><span className="request-kicker">Cek Status</span><h2>Cek Status Pengajuan</h2></div></div>
         <p className="request-muted">Gunakan nomor pengajuan untuk melihat status dan riwayat proses.</p>
-        <form onSubmit={checkStatus} className="request-check-grid request-check-grid-single"><input className="request-input" placeholder="Contoh: APR-202606-0001" value={checkForm.request_no} onChange={(event) => setCheckForm((prev) => ({ ...prev, request_no: event.target.value }))} /><button type="submit" className="request-secondary-btn" disabled={statusChecking}>{statusChecking ? "Mengecek..." : "Cek Status"}</button></form>
+        <form onSubmit={checkStatus} className="request-check-grid request-check-grid-single"><input aria-label="Nomor pengajuan" className="request-input" placeholder="Contoh: APR-202606-0001" value={checkForm.request_no} onChange={(event) => setCheckForm((prev) => ({ ...prev, request_no: event.target.value }))} /><button type="submit" className="request-secondary-btn" disabled={statusChecking}>{statusChecking ? "Mengecek..." : "Cek Status"}</button></form>
         {statusChecking ? <StatusSkeleton /> : null}
       </section>
 

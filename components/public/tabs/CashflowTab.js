@@ -1,6 +1,7 @@
 "use client";
 
 import { formatCashflowNote, formatDate, formatMoney } from "@/lib/public/publicFormatters";
+import PublicIcon from "@/components/public/PublicIcon";
 
 export default function CashflowTab({
   active,
@@ -42,95 +43,22 @@ export default function CashflowTab({
     );
   }
 
-  return (
-    <div className={!active ? "hidden" : ""}>
-      <div className="searchbox-wrap">
-        <input
-          className="searchbox-input"
-          placeholder="cari catatan..."
-          value={searchTerm}
-          onChange={(event) => {
-            setSearchTerm(event.target.value);
-            setLoadedCashflow(20);
-          }}
-        />
-
-        {searchTerm && (
-          <button
-            type="button"
-            className="searchbox-clear"
-            onClick={() => {
-              setSearchTerm("");
-              setLoadedCashflow(20);
-            }}
-            aria-label="Batalkan pencarian"
-          >
-            ×
-          </button>
-        )}
-      </div>
-
-      <div className="summary">
-        <div className="summary-item">
-          <span className="summary-label">Total Pemasukan</span>
-          <span style={{ color: "#28a745" }} className="summary-value">
-            {formatMoney(animatedIncome)}
-          </span>
-        </div>
-
-        <div className="summary-item">
-          <span className="summary-label">Total Pengeluaran</span>
-          <span style={{ color: "#dc3545" }} className="summary-value">
-            {formatMoney(animatedExpense)}
-          </span>
-        </div>
-
-        <div className="summary-item">
-          <span className="summary-label">Sisa Saldo</span>
-          <span style={{ color: "#007bff" }} className="summary-value">
-            {formatMoney(animatedNet)}
-          </span>
-        </div>
-      </div>
-
-      <div
-        className="table-container cashflow-body"
-        onScroll={(event) => {
-          const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
-
-          if (scrollTop + clientHeight >= scrollHeight - 1) {
-            setLoadedCashflow((prev) => prev + chunk);
-          }
-        }}
-      >
-        <table>
-          <thead>
-            <tr>
-              <th>Tanggal</th>
-              <th>Tipe</th>
-              <th>Nominal</th>
-              <th>Catatan</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {filteredCashflow.slice(0, loadedCashflow).map((cashflow, index) => (
-              <tr key={index}>
-                <td>{formatDate(cashflow.date)}</td>
-
-                <td>
-                  <span className={`badge ${cashflow.type}`}>
-                    {{ income: "Pemasukan", expense: "Pengeluaran" }[cashflow.type] || cashflow.type}
-                  </span>
-                </td>
-
-                <td>{formatMoney(cashflow.amount)}</td>
-                <td>{renderCashflowNote(cashflow.note, cashflow.receipt_url)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+  return <section className={active?"public-cashflow-panel":"hidden"}>
+    <div className="public-cash-summary">
+      <div className="public-balance"><span>Sisa Saldo</span><strong>{formatMoney(animatedNet)}</strong></div>
+      <div><span>Total Pemasukan</span><strong className="public-income">{formatMoney(animatedIncome)}</strong></div>
+      <div><span>Total Pengeluaran</span><strong className="public-expense">{formatMoney(animatedExpense)}</strong></div>
     </div>
-  );
+    <label className="public-search"><PublicIcon name="search"/><input type="search" aria-label="Cari catatan" placeholder="Cari catatan..." value={searchTerm} onChange={event=>{setSearchTerm(event.target.value);setLoadedCashflow(20);}}/></label>
+    <h2>Transaksi</h2>
+    <div className="public-transactions">
+      {filteredCashflow.slice(0,loadedCashflow).map((item,index)=><article className="public-transaction" key={item.id||index}>
+        <span className="public-transaction-icon"><PublicIcon name={item.type==="income"?"income":"expense"}/></span>
+        <div className="public-transaction-copy"><strong>{renderCashflowNote(item.note,item.receipt_url)}</strong><small>{formatDate(item.date)} · {{income:"Pemasukan",expense:"Pengeluaran"}[item.type]||item.type}</small></div>
+        <strong className={item.type==="income"?"public-income":"public-expense"}>{item.type==="income"?"+":item.type==="expense"?"−":""}{formatMoney(item.amount)}</strong>
+      </article>)}
+    </div>
+    {!filteredCashflow.length && <p className="public-empty">Tidak ada transaksi.</p>}
+    {loadedCashflow<filteredCashflow.length && <button className="public-secondary-button" type="button" onClick={()=>setLoadedCashflow(prev=>prev+chunk)}>Muat lebih banyak</button>}
+  </section>;
 }

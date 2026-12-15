@@ -67,17 +67,11 @@ export default function InsightTab({
 
   return (
     <div className={!active ? "hidden" : ""}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "16px",
-        }}
-      >
+      <div className="public-insight-heading">
         <h2 style={{ margin: 0 }}>Rekap keuangan kas</h2>
 
         <button
+          className="public-primary-button public-report-button"
           onClick={onDownloadPDF}
           style={{
             padding: "8px 14px",
@@ -94,12 +88,26 @@ export default function InsightTab({
         </button>
       </div>
 
-      <div className="insight-summary">
+      <div className="insight-summary public-insight-summary">
+        <div className="insight-row final-balance">
+          <span>Total saldo saat ini</span>
+
+          <div className="insight-value-stack">
+            <strong>{formatMoney(animatedCurrentBalance)}</strong>
+
+            <span className={`insight-delta ${balanceDelta > 0 ? "good" : balanceDelta < 0 ? "bad" : "neutral"}`}>
+              {balanceDelta > 0 ? "↑naik" : balanceDelta < 0 ? "↓turun" : "•tetap"}{" "}
+              {Math.abs(balanceDelta) > 100
+                ? `${formatMoney(balanceDeltaAmount)} dari bulan lalu`
+                : `${Math.abs(balanceDelta).toFixed(0)}% dari bulan lalu`}
+            </span>
+          </div>
+        </div>
         <div className="insight-row">
           <span className="insight-label">Pengeluaran bulan {insight?.lastMonth?.month}</span>
 
           <div className="insight-action">
-            <strong style={{ color: "#dc3545" }}>{formatMoney(animatedLastMonthExpense)}</strong>
+            <strong style={{ color: "var(--danger)" }}>{formatMoney(animatedLastMonthExpense)}</strong>
 
             <button
               className="insight-link"
@@ -132,7 +140,7 @@ export default function InsightTab({
 
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
             <div className="insight-value-stack">
-              <strong style={{ color: "#dc3545" }}>{formatMoney(animatedCurrentMonthExpense)}</strong>
+              <strong style={{ color: "var(--danger)" }}>{formatMoney(animatedCurrentMonthExpense)}</strong>
 
               <span className={`insight-delta ${expenseDelta > 0 ? "bad" : expenseDelta < 0 ? "good" : "neutral"}`}>
                 {expenseDelta > 0 ? "↑naik " : expenseDelta < 0 ? "↓turun" : "•tetap"}{" "}
@@ -154,20 +162,7 @@ export default function InsightTab({
           </div>
         </div>
 
-        <div className="insight-row final-balance">
-          <span>Total saldo saat ini</span>
 
-          <div className="insight-value-stack">
-            <strong>{formatMoney(animatedCurrentBalance)}</strong>
-
-            <span className={`insight-delta ${balanceDelta > 0 ? "good" : balanceDelta < 0 ? "bad" : "neutral"}`}>
-              {balanceDelta > 0 ? "↑naik" : balanceDelta < 0 ? "↓turun" : "•tetap"}{" "}
-              {Math.abs(balanceDelta) > 100
-                ? `${formatMoney(balanceDeltaAmount)} dari bulan lalu`
-                : `${Math.abs(balanceDelta).toFixed(0)}% dari bulan lalu`}
-            </span>
-          </div>
-        </div>
       </div>
 
       {showInsightModal && (

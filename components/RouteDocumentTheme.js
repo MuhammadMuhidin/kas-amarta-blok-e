@@ -3,11 +3,11 @@
 import { useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const PUBLIC_PATHS = new Set(["/", "/kas", "/pengajuan", "/pengaduan"]);
+const PUBLIC_PATHS = new Set(["/", "/kas", "/pengajuan", "/pengaduan", "/login", "/report"]);
 
 const PUBLIC_BACKGROUNDS = {
   default: "#f8fafc",
-  ledger: "#fdf6e3",
+  ledger: "#f5efe4",
   midnight: "#020617",
   emerald: "#ecfdf5",
   amoled: "#000000",

@@ -1,6 +1,6 @@
 "use client";
 
-import AdminSubtabs from "@/components/admin/AdminSubtabs";
+import "./personal-members.css";
 import LoadingButtonContent from "@/components/admin/LoadingButtonContent";
 import PersonalFilters from "@/components/admin/PersonalFilters";
 import PersonalTable from "@/components/admin/PersonalTable";
@@ -9,14 +9,14 @@ import { useState } from "react";
 
 const pageSize = 10;
 
-function AddMemberPanel({ member, setMember, addMember, loadingAdd, onAdded }) {
+function AddMemberPanel({ member, setMember, addMember, loadingAdd, onAdded, onBack }) {
   async function handleAddMember(event) {
     await addMember(event);
     onAdded();
   }
 
   return (
-    <div id="personal-add-panel" role="tabpanel" className="admin-card">
+    <div id="personal-add-panel" className="admin-card member-panel">
       <div style={styles.sectionHeader}>
         <div>
           <h3 style={styles.sectionTitle}>Add Member</h3>
@@ -26,6 +26,7 @@ function AddMemberPanel({ member, setMember, addMember, loadingAdd, onAdded }) {
         </div>
       </div>
 
+      <button type="button" className="member-secondary member-back" onClick={onBack}>← Member List</button>
       <form onSubmit={handleAddMember} className="admin-form">
         <input
           className="admin-input"
@@ -73,6 +74,7 @@ function MemberListPanel({
   rowClassName,
   onUpdateMember,
   refreshVersion,
+  onAdd,
 }) {
   const {
     items: personalRows,
@@ -99,20 +101,11 @@ function MemberListPanel({
     getPagination: (data) => data.pagination || {},
   });
 
-  async function handleUpdateMember(person, field, value) {
-    await onUpdateMember(person, field, value);
-    await refresh();
-  }
-
   return (
-    <div id="personal-list-panel" role="tabpanel" className="admin-card">
-      <div style={styles.sectionHeader}>
-        <div>
-          <h3 style={styles.sectionTitle}>Member List</h3>
-          <p style={styles.description}>
-            Search, filter, and edit resident records.
-          </p>
-        </div>
+    <div id="personal-list-panel" className="admin-card member-panel">
+      <div className="member-panel-header">
+        <h3>Member List</h3>
+        <button type="button" className="member-primary" onClick={onAdd}>+ Add Member</button>
       </div>
 
       <PersonalFilters
@@ -135,7 +128,8 @@ function MemberListPanel({
           <PersonalTable
             rows={personalRows}
             rowClassName={rowClassName}
-            onUpdateMember={handleUpdateMember}
+            onUpdateMember={onUpdateMember}
+            onRefresh={refresh}
           />
           <div
             ref={loaderRef}
@@ -167,25 +161,11 @@ export default function PersonalTab(props) {
 
   return (
     <>
-      <AdminSubtabs
-        value={activePanel}
-        onChange={setActivePanel}
-        ariaLabel="Personal navigation"
-        items={[
-          {
-            value: "list",
-            label: "Member List",
-            panelId: "personal-list-panel",
-            badge: props.stats?.active || 0,
-          },
-          { value: "add", label: "Add Member", panelId: "personal-add-panel" },
-        ]}
-      />
-
       {activePanel === "list" && (
         <MemberListPanel
           {...props}
           refreshVersion={refreshVersion}
+          onAdd={() => setActivePanel("add")}
         />
       )}
       {activePanel === "add" && (
@@ -195,6 +175,7 @@ export default function PersonalTab(props) {
           addMember={props.addMember}
           loadingAdd={props.loadingAdd}
           onAdded={handleAdded}
+          onBack={() => setActivePanel("list")}
         />
       )}
     </>

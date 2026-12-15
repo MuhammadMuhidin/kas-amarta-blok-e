@@ -10,6 +10,8 @@ const READ_POSTS_KEY = "amarta_timeline_read_posts";
 const GALLERY_SWIPE_THRESHOLD = 42;
 const DESCRIPTION_PREVIEW_LIMIT = 180;
 const TIMELINE_PAGE_SIZE = 6;
+const DOCUMENTATION_PAGE_SIZE = 8;
+const STORY_SLOT_WIDTH = 76;
 const HIGHLIGHT_DELAY = 1800;
 
 const REACTIONS = [
@@ -456,6 +458,18 @@ function TimelineSkeleton({ count = 2 } = {}) {
 
 export default function TimelineClient() {
   const [posts, setPosts] = useState([]);
+  const [storyPosts, setStoryPosts] = useState([]);
+  const [totalPosts, setTotalPosts] = useState(0);
+  const [storySlots, setStorySlots] = useState(3);
+  const [storyExpanded, setStoryExpanded] = useState(false);
+  const [storyNextOffset, setStoryNextOffset] = useState(0);
+  const [storyLoading, setStoryLoading] = useState(false);
+  const [storyError, setStoryError] = useState("");
+  const storyRailRef = useRef(null);
+  const storyMoreRef = useRef(null);
+  const storyRequestRef = useRef(false);
+  const firstHiddenStoryRef = useRef(null);
+  const pendingDocumentationPostRef = useRef("");
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
@@ -505,6 +519,11 @@ export default function TimelineClient() {
 
       const nextPosts = Array.isArray(data.posts) ? data.posts : [];
       setPosts((currentPosts) => (reset ? nextPosts : mergePosts(currentPosts, nextPosts)));
+      if (reset) {
+        setStoryPosts(nextPosts);
+        setStoryNextOffset(Number(data.nextOffset ?? nextPosts.length));
+      }
+      setTotalPosts(Math.max(0, Number(data.total) || 0));
       setNextOffset(Number(data.nextOffset || offset + nextPosts.length));
       setHasMore(Boolean(data.hasMore));
     } catch (err) {
@@ -514,6 +533,117 @@ export default function TimelineClient() {
       setLoadingMore(false);
     }
   }, []);
+
+  useEffect(() => {
+    const rail = storyRailRef.current;
+    if (!rail) return;
+    const measure = () => {
+      setStorySlots(Math.max(1, Math.min(20, Math.floor((rail.clientWidth + 8) / STORY_SLOT_WIDTH))));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [loading, posts.length > 0]);
+
+  // The story preview is independent of infinite-scroll feed pagination.
+  useEffect(() => {
+    if (loading || storyExpanded || storyPosts.length >= Math.min(storySlots, totalPosts)) return;
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const response = await fetch(getTimelinePostsUrl({ limit: storySlots }), { cache: "no-store", signal: controller.signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!controller.signal.aborted && Array.isArray(data.posts)) {
+          setStoryPosts(data.posts);
+          setStoryNextOffset(Number(data.nextOffset ?? data.posts.length));
+          setTotalPosts(Math.max(0, Number(data.total) || 0));
+        }
+      } catch { /* Keep the existing preview and accurate overflow affordance. */ }
+    })();
+    return () => controller.abort();
+  }, [loading, storyExpanded, storySlots, totalPosts, storyPosts.length]);
+
+  const loadMoreStories = useCallback(async () => {
+    if (storyRequestRef.current || storyNextOffset >= totalPosts) return;
+    storyRequestRef.current = true;
+    setStoryLoading(true);
+    setStoryError("");
+    try {
+      const response = await fetch(getTimelinePostsUrl({ limit: DOCUMENTATION_PAGE_SIZE, offset: storyNextOffset }), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Gagal memuat dokumentasi");
+      const nextStories = Array.isArray(data.posts) ? data.posts : [];
+      const total = Math.max(0, Number(data.total) || 0);
+      const offset = Number(data.nextOffset ?? storyNextOffset + nextStories.length);
+      if (offset <= storyNextOffset && storyNextOffset < total) throw new Error("Dokumentasi belum dapat dimuat");
+      setStoryPosts(current => mergePosts(current, nextStories));
+      setStoryNextOffset(offset);
+      setTotalPosts(total);
+    } catch (err) {
+      setStoryError(err.message || "Gagal memuat dokumentasi");
+    } finally {
+      storyRequestRef.current = false;
+      setStoryLoading(false);
+    }
+  }, [storyNextOffset, totalPosts]);
+
+  useEffect(() => {
+    const rail = storyRailRef.current;
+    const target = storyMoreRef.current;
+    if (!storyExpanded || !rail || !target || storyLoading || storyError || storyNextOffset >= totalPosts) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) loadMoreStories();
+    }, { root: rail, rootMargin: "0px 80px 0px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [storyExpanded, storyLoading, storyError, storyNextOffset, totalPosts, loadMoreStories]);
+
+  useEffect(() => {
+    if (!storyExpanded || firstHiddenStoryRef.current === null) return;
+    const rail = storyRailRef.current;
+    const item = rail?.querySelectorAll("button[data-story-post]")[firstHiddenStoryRef.current];
+    if (!item) return;
+    firstHiddenStoryRef.current = null;
+    const left = rail.scrollLeft + item.getBoundingClientRect().left - rail.getBoundingClientRect().left - 4;
+    rail.scrollTo({ left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    item.focus({ preventScroll: true });
+  }, [storyExpanded, storyPosts.length]);
+
+  function moveStoryRail(direction) {
+    const rail = storyRailRef.current;
+    if (!rail) return;
+    if (direction > 0 && rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 12 && storyNextOffset < totalPosts) {
+      loadMoreStories();
+    }
+    rail.scrollBy({ left: direction * Math.max(76, rail.clientWidth - 76), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
+  useEffect(() => {
+    const id = pendingDocumentationPostRef.current;
+    if (!id || !posts.some(post => post.id === id)) return;
+    pendingDocumentationPostRef.current = "";
+    scrollToPost(id);
+  }, [posts]);
+
+  function openDocumentation() {
+    firstHiddenStoryRef.current = visibleStoryPosts.length;
+    setStoryExpanded(true);
+    if (storyNextOffset < totalPosts) loadMoreStories();
+  }
+
+  function selectDocumentation(post) {
+    if (posts.some(item => item.id === post.id)) {
+      scrollToPost(post.id);
+      return;
+    }
+    pendingDocumentationPostRef.current = post.id;
+    setPosts(current => mergePosts([post], current));
+  }
+
+  const visibleStoryPosts = storyExpanded ? storyPosts : storyPosts.slice(0, totalPosts > storySlots ? Math.max(0, storySlots - 1) : storySlots);
+  const hiddenStoryCount = Math.max(0, totalPosts - visibleStoryPosts.length);
 
   useEffect(() => {
     setReactionMap(readReactionMap());
@@ -772,28 +902,28 @@ export default function TimelineClient() {
   return (
     <main className="page-wrap timeline-page">
       <style>{timelineNavCss}</style>
-      <header className="hero-header timeline-hero">
-        <h1 className="hero-title">Amarta Residence • Blok E</h1>
-        <p className="hero-desc">Ruang informasi kegiatan warga, dan dokumentasi lingkungan.</p>
-      </header>
-
       {error ? <div className="timeline-alert">{error}</div> : null}
 
       {!loading && hasPosts ? (
-        <section className="timeline-story-rail" aria-label="Navigasi postingan kegiatan">
-          {posts.map((post, index) => {
+        <div className="timeline-documentation">
+        <section ref={storyRailRef} className={`timeline-story-rail${storyExpanded ? " is-expanded" : ""}`} style={{ "--story-slots": storySlots }} aria-label="Navigasi postingan kegiatan" tabIndex={storyExpanded ? 0 : undefined} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "ArrowLeft" || event.key === "ArrowRight")) { event.preventDefault(); moveStoryRail(event.key === "ArrowRight" ? 1 : -1); } }}>
+          {visibleStoryPosts.map((post, index) => {
             const coverImage = getCoverImage(post);
             const isRead = readPostIds.has(post.id);
             return (
-              <button key={post.id} type="button" className={`timeline-story-item${isRead ? " read" : " unread"}`} onClick={() => scrollToPost(post.id)} aria-label={`Buka postingan ${post.title || index + 1}`}>
+              <button key={post.id} type="button" data-story-post className={`timeline-story-item${isRead ? " read" : " unread"}`} onClick={() => selectDocumentation(post)} aria-label={`Buka postingan ${post.title || index + 1}`}>
                 <span className="timeline-story-ring">
-                  {coverImage ? <img src={coverImage.image_url} alt="" /> : <span aria-hidden="true">A</span>}
+                  {coverImage ? <img src={coverImage.image_url} alt="" loading="lazy" /> : <span aria-hidden="true">A</span>}
                 </span>
                 <small>{post.category || `Post ${index + 1}`}</small>
               </button>
             );
           })}
+          {!storyExpanded && hiddenStoryCount > 0 && <button type="button" className="timeline-story-item timeline-story-more" onClick={openDocumentation} aria-label={`Lihat ${hiddenStoryCount} dokumentasi lainnya`} aria-expanded={storyExpanded}><span className="timeline-story-ring"><strong>+{hiddenStoryCount.toLocaleString("id-ID")}</strong></span></button>}
+          {storyExpanded && storyNextOffset < totalPosts && <button ref={storyMoreRef} type="button" className="timeline-story-item timeline-story-more" onClick={loadMoreStories} disabled={storyLoading} aria-label={storyError ? "Coba lagi memuat dokumentasi" : "Muat dokumentasi berikutnya"}><span className="timeline-story-ring"><strong>{storyLoading ? "…" : storyError ? "↻" : "+" + hiddenStoryCount.toLocaleString("id-ID")}</strong></span><small>{storyLoading ? "Memuat" : storyError ? "Coba lagi" : "Lainnya"}</small></button>}
         </section>
+        {storyError && <p className="timeline-story-error" role="alert">{storyError}</p>}
+        </div>
       ) : null}
 
       {loading ? <TimelineSkeleton /> : null}

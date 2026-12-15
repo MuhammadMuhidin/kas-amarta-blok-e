@@ -1,5 +1,6 @@
 "use client";
 
+import PublicIcon from "@/components/public/PublicIcon";
 import PaymentProofUploadForm from "@/components/public/PaymentProofUploadForm";
 import { usePaymentReceipt } from "@/hooks/public/usePaymentReceipt";
 import { downloadSinglePaymentReceiptMinimalist } from "@/components/admin/exportMembersJpg";
@@ -88,7 +89,7 @@ export default function ResidentDetailModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="resident-modal" onClick={(event) => event.stopPropagation()}>
-        <div className="resident-house">{resident.house}</div>
+        <div className="resident-header"><div className="resident-house">{resident.house}</div><button type="button" className="public-modal-close" onClick={onClose} aria-label="Tutup detail pembayaran"><PublicIcon name="close"/></button></div>
 
         <div className="resident-section">
           <div className="resident-label">Layanan terdaftar</div>
@@ -110,14 +111,15 @@ export default function ResidentDetailModal({
         {resident.paid && !resident.waived && !resident.notApplicable && (
           <button
             type="button"
+            className="public-primary-button"
             onClick={receiptError ? retryReceipt : handleDownloadReceipt}
             disabled={isLoading || (!receiptData && !receiptError)}
             style={{
               width: "100%",
               padding: "14px 16px",
               marginTop: 8,
-              background: isLoading ? "#94a3b8" : "#16a34a",
-              color: "#fff",
+              background: "var(--primary)",
+              color: "var(--tab-active-text)",
               border: "none",
               borderRadius: 10,
               fontSize: 15,
@@ -127,7 +129,7 @@ export default function ResidentDetailModal({
               alignItems: "center",
               gap: 10,
               justifyContent: "center",
-              boxShadow: isLoading ? "none" : "0 2px 8px rgba(22, 163, 74, 0.3)",
+              boxShadow: "none",
               opacity: isLoading ? 0.7 : 1,
             }}
           >
