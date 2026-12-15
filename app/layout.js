@@ -1,11 +1,12 @@
 import PublicBottomNav from "@/components/public/PublicBottomNav";
+import "./public-design.css";
 import PublicThemePicker from "@/components/public/PublicThemePicker";
 import RouteDocumentTheme from "@/components/RouteDocumentTheme";
 
 const publicThemeBootScript = `
 (function () {
   try {
-    var publicPaths = { "/": true, "/kas": true, "/pengajuan": true, "/pengaduan": true };
+    var publicPaths = { "/": true, "/kas": true, "/pengajuan": true, "/pengaduan": true, "/login": true, "/report": true };
     var pathname = window.location.pathname;
 
     if (!publicPaths[pathname]) return;
@@ -33,18 +34,18 @@ const publicThemeBootScript = `
       },
       ledger: {
         "--public-font-family": 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        "--bg": "#fdf6e3",
-        "--text": "#2f281f",
-        "--muted": "#7c6f57",
+        "--bg": "#f5efe4",
+        "--text": "#2f2419",
+        "--muted": "#7c6f64",
         "--surface": "#fffaf0",
-        "--surface-soft": "#f6edd8",
-        "--border": "#e7d7b8",
-        "--primary": "#2f6f4e",
-        "--success": "#2f855a",
-        "--danger": "#b91c1c",
-        "--btn-download-border": "#2f6f4e",
+        "--surface-soft": "#efe3cf",
+        "--border": "#d6c4a8",
+        "--primary": "#9a5f1f",
+        "--success": "#2f7d46",
+        "--danger": "#a33a2c",
+        "--btn-download-border": "#9a5f1f",
         "--btn-primary": "#fffaf0",
-        "--btn-text": "#2f6f4e",
+        "--btn-text": "#9a5f1f",
         "--tab-active-text": "#fffaf0",
         "--shadow": "0 14px 30px rgba(92,64,36,.12)",
         "--shadow-soft": "0 5px 14px rgba(92,64,36,.09)"
@@ -171,11 +172,11 @@ const routeCanvasBootScript = `
 (function () {
   try {
     var pathname = window.location.pathname;
-    var publicPaths = { "/": true, "/kas": true, "/pengajuan": true, "/pengaduan": true };
+    var publicPaths = { "/": true, "/kas": true, "/pengajuan": true, "/pengaduan": true, "/login": true, "/report": true };
     var darkThemes = { midnight: true, amoled: true, hacker: true };
     var publicBackgrounds = {
       default: "#f8fafc",
-      ledger: "#fdf6e3",
+      ledger: "#f5efe4",
       midnight: "#020617",
       emerald: "#ecfdf5",
       amoled: "#000000",
@@ -234,8 +235,8 @@ export default function RootLayout({ children }) {
       <body style={{ margin: 0, backgroundColor: "var(--route-bg, #f8fafc)" }}>
         <RouteDocumentTheme />
         <PublicThemePicker />
-        {children}
         <PublicBottomNav global />
+        {children}
       </body>
     </html>
   );

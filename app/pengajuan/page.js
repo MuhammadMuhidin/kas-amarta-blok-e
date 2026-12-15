@@ -452,7 +452,7 @@ export default function PengajuanPage() {
       <section className="request-card request-check-card">
         <div className="request-card-header"><div><span className="request-kicker">Cek Status</span><h2>Cek Status Pengajuan</h2></div></div>
         <p className="request-muted">Gunakan nomor pengajuan untuk melihat status dan riwayat proses.</p>
-        <form onSubmit={checkStatus} className="request-check-grid request-check-grid-single"><input className="request-input" placeholder="Contoh: APR-202606-0001" value={checkForm.request_no} onChange={(event) => setCheckForm((prev) => ({ ...prev, request_no: event.target.value }))} /><button type="submit" className="request-secondary-btn" disabled={statusChecking}>{statusChecking ? "Mengecek..." : "Cek Status"}</button></form>
+        <form onSubmit={checkStatus} className="request-check-grid request-check-grid-single"><input aria-label="Nomor pengajuan" className="request-input" placeholder="Contoh: APR-202606-0001" value={checkForm.request_no} onChange={(event) => setCheckForm((prev) => ({ ...prev, request_no: event.target.value }))} /><button type="submit" className="request-secondary-btn" disabled={statusChecking}>{statusChecking ? "Mengecek..." : "Cek Status"}</button></form>
         {statusChecking ? <StatusSkeleton /> : null}
       </section>
 

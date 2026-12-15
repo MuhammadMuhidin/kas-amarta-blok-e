@@ -1,93 +1,21 @@
 "use client";
-
 import { formatPeriod } from "@/lib/public/publicFormatters";
-
-export default function PaymentStatusTab({
-  active,
-  periods,
-  selectedPeriod,
-  setSelectedPeriod,
-  paymentList,
-  totalPagePay,
-  perPagePay,
-  paySlideIndex,
-  setPaySlideIndex,
-  setSelectedResident,
-  paySliderRef,
-}) {
-  return (
-    <div className={!active ? "hidden" : ""}>
-      <label>Pilih Periode:</label>
-
-      <select
-        value={selectedPeriod}
-        onChange={(event) => setSelectedPeriod(event.target.value)}
-      >
-        {periods.map((period) => (
-          <option key={period} value={period}>
-            {formatPeriod(period)}
-          </option>
-        ))}
-      </select>
-
-      <div
-        ref={paySliderRef}
-        className="pay-slider"
-        onScroll={(event) => {
-          const width = event.currentTarget.clientWidth;
-          const index = Math.round(event.currentTarget.scrollLeft / width);
-          setPaySlideIndex(index);
-        }}
-      >
-        {Array.from({ length: totalPagePay }).map((_, pageIndex) => {
-          const items = paymentList.slice(
-            pageIndex * perPagePay,
-            (pageIndex + 1) * perPagePay,
-          );
-
-          return (
-            <div className="pay-slide-page" key={pageIndex}>
-              <div className="pay-grid">
-                {items.map((person, index) => {
-                  const status = person.paymentStatus || {};
-
-                  return (
-                    <div
-                      key={index}
-                      className="pay-item"
-                      onClick={() => setSelectedResident(person)}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                        <span style={{ flexShrink: 0, whiteSpace: "nowrap" }}>{person.house}</span>
-
-                        <span
-                          style={{
-                            minWidth: 0,
-                            fontWeight: 700,
-                            color: status.color || "#6c757d",
-                            textAlign: "right",
-                            lineHeight: 1.25,
-                          }}
-                        >
-                          {status.label || "-"}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {totalPagePay > 1 && (
-        <div className="pay-dots">
-          {Array.from({ length: totalPagePay }).map((_, index) => (
-            <span key={index} className={paySlideIndex === index ? "active" : ""} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
+import PublicIcon from "@/components/public/PublicIcon";
+export default function PaymentStatusTab({ active, periods, selectedPeriod, setSelectedPeriod, paymentList, totalPagePay, perPagePay, paySlideIndex, setPaySlideIndex, setSelectedResident }) {
+  const page = Math.min(paySlideIndex, totalPagePay - 1);
+  const items = paymentList.slice(page * perPagePay, (page + 1) * perPagePay);
+  return <section className={active ? "public-payment-panel" : "hidden"}>
+    <label htmlFor="public-payment-period">Pilih Periode</label>
+    <select id="public-payment-period" value={selectedPeriod} onChange={event=>{setPaySlideIndex(0);setSelectedPeriod(event.target.value);}}>
+      {periods.map(period=><option key={period} value={period}>{formatPeriod(period)}</option>)}
+    </select>
+    <h2>Status Pembayaran</h2>
+    {items.length ? <div className="pay-grid public-payment-grid">
+      {items.map((person,index)=>{ const status=person.paymentStatus||{}; return <button key={person.id || person.house || index} type="button" className="public-payment-item" onClick={()=>setSelectedResident(person)}>
+        <span className="public-payment-house"><strong>{person.house}</strong><PublicIcon name="right" size={16}/></span>
+        <span className="public-payment-status" style={{color:status.color||"var(--muted)",background:status.color ? `color-mix(in srgb, ${status.color} 11%, var(--surface))` : "var(--surface-soft)"}}>{status.label||"—"}</span>
+      </button>;})}
+    </div> : <p className="public-empty">Belum ada data pembayaran pada periode ini.</p>}
+    {totalPagePay>1 && <div className="public-pagination"><button type="button" disabled={page===0} onClick={()=>setPaySlideIndex(page-1)}>Sebelumnya</button><span>{page+1} / {totalPagePay}</span><button type="button" disabled={page+1>=totalPagePay} onClick={()=>setPaySlideIndex(page+1)}>Berikutnya</button></div>}
+  </section>;
 }

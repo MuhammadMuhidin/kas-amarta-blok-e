@@ -11,10 +11,7 @@ export default function PengaduanLayout({ children }) {
   return (
     <>
       <div className="page-wrap public-home-hero-wrap">
-        <PublicHero
-          description="Sampaikan kritik, saran, atau pengaduan kepada pengurus lingkungan."
-          showManagerLink={false}
-        />
+        <PublicHero title="Pengaduan Warga" description="Sampaikan kritik dan saran kepada pengurus." showManagerLink={false} />
       </div>
       {children}
     </>

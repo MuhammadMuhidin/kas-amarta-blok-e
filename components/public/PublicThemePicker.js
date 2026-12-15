@@ -32,21 +32,21 @@ const themes = [
   {
     id: "ledger",
     label: "Ledger",
-    colors: ["#fdf6e3", "#2f6f4e", "#fffaf0"],
+    colors: ["#f5efe4", "#9a5f1f", "#fffaf0"],
     vars: {
       "--public-font-family": "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
-      "--bg": "#fdf6e3",
-      "--text": "#2f281f",
-      "--muted": "#7c6f57",
+      "--bg": "#f5efe4",
+      "--text": "#2f2419",
+      "--muted": "#7c6f64",
       "--surface": "#fffaf0",
-      "--surface-soft": "#f6edd8",
-      "--border": "#e7d7b8",
-      "--primary": "#2f6f4e",
-      "--success": "#2f855a",
-      "--danger": "#b91c1c",
-      "--btn-download-border": "#2f6f4e",
+      "--surface-soft": "#efe3cf",
+      "--border": "#d6c4a8",
+      "--primary": "#9a5f1f",
+      "--success": "#2f7d46",
+      "--danger": "#a33a2c",
+      "--btn-download-border": "#9a5f1f",
       "--btn-primary": "#fffaf0",
-      "--btn-text": "#2f6f4e",
+      "--btn-text": "#9a5f1f",
       "--tab-active-text": "#fffaf0",
       "--shadow": "0 14px 30px rgba(92,64,36,.12)",
       "--shadow-soft": "0 5px 14px rgba(92,64,36,.09)",
@@ -147,7 +147,7 @@ const themes = [
 ];
 
 const publicThemeKeys = Object.keys(themes[0].vars);
-const publicThemePaths = new Set(["/", "/kas", "/pengajuan", "/pengaduan"]);
+const publicThemePaths = new Set(["/", "/kas", "/pengajuan", "/pengaduan", "/login", "/report"]);
 const themePickerPaths = new Set(["/", "/kas", "/pengajuan", "/pengaduan"]);
 
 function normalizeTheme(themeId) {
