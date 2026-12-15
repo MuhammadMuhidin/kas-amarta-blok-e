@@ -40,3 +40,22 @@ test("finance and authentication contracts remain reachable",()=>{
   const login=read("app/login/page.js");
   for(const action of ["requestOtp","submit","handleConfirmRegister","Register Passkey"]) assert.ok(login.includes(action));
 });
+
+test("payment cards reserve equal compact rows and keep all status text",()=>{
+  const source=read("components/public/tabs/PaymentStatusTab.js");
+  const css=read("app/public-design.css");
+  const statusSource=read("lib/public/publicCalculations.js");
+  assert.match(source,/data-status=\{status.value \|\| "unknown"\}/);
+  assert.match(source,/\{status.label\|\|"—"\}/);
+  assert.match(source,/onClick=\{\(\)=>setSelectedResident\(person\)\}/);
+  assert.doesNotMatch(source,/PublicIcon/);
+  for(const label of ["Belum menjadi anggota","Sudah bayar","Dibebaskan","Sedang diproses","Belum bayar"]) assert.ok(statusSource.includes(label));
+  assert.match(css,/\.public-payment-grid\s*\{[^}]*grid-auto-rows:1fr/);
+  assert.match(css,/\.public-payment-item\s*\{[^}]*min-height:48px/);
+  const pill=css.match(/\.public-payment-status\s*\{([^}]+)\}/)[1];
+  assert.match(pill,/white-space:normal/);
+  assert.match(pill,/max-width:100%/);
+  assert.doesNotMatch(pill,/text-overflow|line-clamp|overflow:\s*hidden/);
+  assert.match(css,/@media\(min-width:1024px\)\s*\{[^}]*repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/@media\(max-width:380px\)[\s\S]*?\.public-payment-grid\s*\{\s*grid-template-columns:minmax\(0,1fr\)/);
+});
