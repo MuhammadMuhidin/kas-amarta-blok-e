@@ -902,11 +902,6 @@ export default function TimelineClient() {
   return (
     <main className="page-wrap timeline-page">
       <style>{timelineNavCss}</style>
-      <header className="hero-header timeline-hero">
-        <h1 className="hero-title">Amarta Residence • Blok E</h1>
-        <p className="hero-desc">Ruang informasi kegiatan warga, dan dokumentasi lingkungan.</p>
-      </header>
-
       {error ? <div className="timeline-alert">{error}</div> : null}
 
       {!loading && hasPosts ? (

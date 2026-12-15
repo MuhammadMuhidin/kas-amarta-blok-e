@@ -133,3 +133,17 @@ test("period and kas menu use the same control height and expanded documentation
   assert.match(timeline,/root: rail/);
   assert.match(timeline,/rail\.scrollBy/);
 });
+
+test("public hero renders immediately with no duplicate timeline heading or navigation-dependent sizing",()=>{
+  const hero=read("components/public/PublicHero.js");
+  const page=read("app/page.js");
+  const css=read("app/public-design.css");
+  const timeline=read("components/timeline/TimelineClient.js");
+  assert.doesNotMatch(hero,/data-enter/);
+  assert.equal((page.match(/<PublicHero\b/g)||[]).length,1);
+  assert.match(page,/title="Kegiatan warga\." description="Ruang informasi kegiatan warga dan dokumentasi lingkungan\."/);
+  assert.doesNotMatch(timeline,/<header className="hero-header timeline-hero"/);
+  assert.match(css,/^\.public-home-hero-wrap, body:has\(\.public-site-header\)/m);
+  assert.match(css,/^\.public-home-hero-wrap\s*\{[^}]*padding-top:0!important/m);
+  assert.match(timeline,/\{loading \? <TimelineSkeleton/);
+});

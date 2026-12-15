@@ -6,7 +6,6 @@
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
-.timeline-page > .timeline-hero,
 .timeline-page > .timeline-bottom-nav {
   display: none !important;
 }
