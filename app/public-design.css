@@ -33,7 +33,7 @@ body:has(.public-site-header) .timeline-reaction-picker { border-radius:10px;dis
 body:has(.public-site-header) .timeline-reaction-picker button { width:100%;min-width:0;min-height:44px;height:auto; }
 body:has(.public-site-header) .timeline-gallery-header { flex-wrap:wrap; }
 body:has(.public-site-header) .timeline-gallery-header span { white-space:normal; }
-body:has(.public-site-header) .public-kas-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+body:has(.public-site-header) .public-kas-tabs { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:12px; }
 body:has(.public-site-header) .public-kas-tabs button { min-width:0; min-height:44px; padding:6px 8px; display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;box-shadow:none;border:0;border-radius:8px;line-height:1.3; }
 .public-kas-tabs button svg { width:16px;height:16px;flex:0 0 16px; }
 .public-kas-tabs button span { min-width:0;overflow-wrap:anywhere; }
@@ -48,7 +48,7 @@ body:has(.public-site-header) .public-payment-grid { display:grid;grid-template-
 .public-payment-period label { margin:0;font-size:12px;font-weight:600; }
 body:has(.public-site-header) .public-payment-period select { width:100%;min-width:0;margin:0;padding:0 8px; }
 .public-payment-panel .public-payment-pagination { grid-template-columns:44px minmax(0,1fr) 44px;margin-top:10px; }
-.public-payment-pagination button { display:grid;place-items:center;padding:0; }
+.public-pagination.public-payment-pagination button { display:grid;place-items:center;padding:0; }
 .public-payment-pagination button:first-child svg { transform:rotate(180deg); }
 .public-payment-status[data-status="paid"] { --payment-status-color:var(--success); }
 .public-payment-status[data-status="unpaid"] { --payment-status-color:var(--danger); }
@@ -212,26 +212,19 @@ body:has(.public-site-header) .public-kas-page .public-cash-summary strong { whi
  body:has(.public-site-header) :is(.request-progress-dot,.request-progress-step,.timeline-card,.timeline-collage img,.timeline-story-ring,.timeline-reaction-picker button) { animation:none!important;transition:none!important; }
 }
 
-/* One-row documentation preview and paginated archive, using the active theme. */
+/* One-row documentation preview with an expandable scrolling rail. */
 body:has(.public-site-header) .timeline-page .timeline-story-item { display:grid;justify-items:center;align-content:start; }
 body:has(.public-site-header) .timeline-page .timeline-story-ring { width:min(100%,68px);height:auto;aspect-ratio:1;box-sizing:border-box; }
 body:has(.public-site-header) .timeline-page .timeline-story-more .timeline-story-ring { background:var(--surface-soft);border:1px solid var(--border);color:var(--primary);font-size:15px;line-height:1.15; }
-.timeline-documentation-dialog { box-sizing:border-box;width:min(520px,calc(100% - 32px));max-width:100%;max-height:calc(100dvh - 32px);margin:auto;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);overflow-y:auto;overflow-x:hidden;box-shadow:var(--shadow); }
-.timeline-documentation-dialog::backdrop { background:rgba(2,6,23,.6);backdrop-filter:blur(4px); }
-.timeline-documentation-header { display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:8px; }
-.timeline-documentation-header > div { min-width:0; }
-.timeline-documentation-header h2 { font-size:17px;margin:0;line-height:1.3; }
-.timeline-documentation-header p { font-size:12px;color:var(--muted);margin:4px 0 0; }
-.timeline-documentation-header .public-modal-close { font-size:24px;font-weight:500; }
-.timeline-documentation-list { display:grid;gap:2px; }
-.timeline-documentation-item { display:grid;grid-template-columns:48px minmax(0,1fr) 8px;gap:10px;align-items:center;min-height:60px;width:100%;padding:6px 4px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer; }
-.timeline-documentation-thumb { width:48px;height:48px;border-radius:8px;display:grid;place-items:center;background:var(--surface-soft);color:var(--primary);overflow:hidden;font-weight:650; }
-.timeline-documentation-thumb img { display:block;width:100%;height:100%;object-fit:cover; }
-.timeline-documentation-copy { display:grid;gap:4px;min-width:0;overflow-wrap:anywhere; }
-.timeline-documentation-copy strong { font-size:13px;line-height:1.35; }
-.timeline-documentation-copy small { color:var(--muted);font-size:12px;line-height:1.3; }
-.timeline-documentation-unread { width:8px;height:8px;border-radius:50%;background:var(--primary); }
-.timeline-documentation-dialog :focus-visible { outline:2px solid var(--primary);outline-offset:2px; }
+/* Expanded documentation remains a single independently scrollable rail. */
+.timeline-documentation { width:100%;min-width:0; }
+body:has(.public-site-header) .timeline-page .timeline-story-rail.is-expanded { display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:var(--border) transparent;padding:8px 4px;margin-bottom:4px; }
+body:has(.public-site-header) .timeline-page .timeline-story-rail.is-expanded::-webkit-scrollbar { display:block;height:4px; }
+body:has(.public-site-header) .timeline-page .timeline-story-rail.is-expanded::-webkit-scrollbar-thumb { background:var(--border);border-radius:4px; }
+body:has(.public-site-header) .timeline-page .timeline-story-rail.is-expanded .timeline-story-item { flex:0 0 calc((100% - (var(--story-slots,3) - 1)*8px)/var(--story-slots,3));min-width:0; }
+.timeline-story-controls { display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 8px;font-size:12px;color:var(--muted); }
+.timeline-story-controls button { display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:22px;line-height:1;cursor:pointer; }
+.timeline-story-error { margin:4px 0 8px;font-size:12px;color:var(--danger); }
 @media(max-width:700px) {
  body:has(.public-site-header) .timeline-page .timeline-story-ring { width:min(100%,60px); }
 }

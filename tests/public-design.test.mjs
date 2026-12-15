@@ -60,7 +60,7 @@ test("payment cards reserve equal compact rows and keep all status text",()=>{
   assert.match(css,/@media\(max-width:380px\)[\s\S]*?\.public-payment-grid\s*\{\s*grid-template-columns:minmax\(0,1fr\)/);
 });
 
-test("documentation preview stays in one row with exact published overflow and paginated archive",()=>{
+test("documentation preview expands into a single infinite horizontal rail",()=>{
   const source=read("components/timeline/TimelineClient.js");
   const repo=read("lib/timelineRepository.js");
   const css=read("app/public-design.css");
@@ -70,8 +70,14 @@ test("documentation preview stays in one row with exact published overflow and p
   assert.match(source,/new ResizeObserver\(measure\)/);
   assert.match(source,/storyPosts.slice\(0, totalPosts > storySlots/);
   assert.match(source,/totalPosts - visibleStoryPosts.length/);
-  assert.match(source,/offset: archivePage \* DOCUMENTATION_PAGE_SIZE/);
-  assert.match(source,/\.showModal\(\)/);
+  assert.match(source,/offset: storyNextOffset/);
+  assert.match(source,/setStoryExpanded\(true\)/);
+  assert.match(source,/root: rail/);
+  assert.match(source,/mergePosts\(current, nextStories\)/);
+  assert.match(source,/rail\.scrollBy/);
+  assert.match(source,/storyRequestRef\.current/);
+  assert.doesNotMatch(source,/archiveRef|\.showModal\(\)/);
+  assert.match(css,/\.timeline-story-rail\.is-expanded\s*\{[^}]*flex-wrap:nowrap[^}]*overflow-x:auto/);
   assert.match(source,/visibleStoryPosts.map/);
   assert.match(css,/grid-template-columns:repeat\(var\(--story-slots,3\),minmax\(0,1fr\)\)/);
   assert.doesNotMatch(css,/\.timeline-story-rail\s*\{[^}]*auto-fill/);

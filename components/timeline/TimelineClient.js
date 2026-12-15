@@ -461,13 +461,14 @@ export default function TimelineClient() {
   const [storyPosts, setStoryPosts] = useState([]);
   const [totalPosts, setTotalPosts] = useState(0);
   const [storySlots, setStorySlots] = useState(3);
-  const [archiveOpen, setArchiveOpen] = useState(false);
-  const [archivePage, setArchivePage] = useState(0);
-  const [archivePosts, setArchivePosts] = useState([]);
-  const [archiveLoading, setArchiveLoading] = useState(false);
-  const [archiveError, setArchiveError] = useState("");
+  const [storyExpanded, setStoryExpanded] = useState(false);
+  const [storyNextOffset, setStoryNextOffset] = useState(0);
+  const [storyLoading, setStoryLoading] = useState(false);
+  const [storyError, setStoryError] = useState("");
   const storyRailRef = useRef(null);
-  const archiveRef = useRef(null);
+  const storyMoreRef = useRef(null);
+  const storyRequestRef = useRef(false);
+  const firstHiddenStoryRef = useRef(null);
   const pendingDocumentationPostRef = useRef("");
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -518,7 +519,10 @@ export default function TimelineClient() {
 
       const nextPosts = Array.isArray(data.posts) ? data.posts : [];
       setPosts((currentPosts) => (reset ? nextPosts : mergePosts(currentPosts, nextPosts)));
-      if (reset) setStoryPosts(nextPosts);
+      if (reset) {
+        setStoryPosts(nextPosts);
+        setStoryNextOffset(Number(data.nextOffset ?? nextPosts.length));
+      }
       setTotalPosts(Math.max(0, Number(data.total) || 0));
       setNextOffset(Number(data.nextOffset || offset + nextPosts.length));
       setHasMore(Boolean(data.hasMore));
@@ -544,7 +548,7 @@ export default function TimelineClient() {
 
   // The story preview is independent of infinite-scroll feed pagination.
   useEffect(() => {
-    if (loading || storyPosts.length >= Math.min(storySlots, totalPosts)) return;
+    if (loading || storyExpanded || storyPosts.length >= Math.min(storySlots, totalPosts)) return;
     const controller = new AbortController();
     (async () => {
       try {
@@ -553,38 +557,68 @@ export default function TimelineClient() {
         const data = await response.json();
         if (!controller.signal.aborted && Array.isArray(data.posts)) {
           setStoryPosts(data.posts);
+          setStoryNextOffset(Number(data.nextOffset ?? data.posts.length));
           setTotalPosts(Math.max(0, Number(data.total) || 0));
         }
       } catch { /* Keep the existing preview and accurate overflow affordance. */ }
     })();
     return () => controller.abort();
-  }, [loading, storySlots, totalPosts, storyPosts.length]);
+  }, [loading, storyExpanded, storySlots, totalPosts, storyPosts.length]);
+
+  const loadMoreStories = useCallback(async () => {
+    if (storyRequestRef.current || storyNextOffset >= totalPosts) return;
+    storyRequestRef.current = true;
+    setStoryLoading(true);
+    setStoryError("");
+    try {
+      const response = await fetch(getTimelinePostsUrl({ limit: DOCUMENTATION_PAGE_SIZE, offset: storyNextOffset }), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Gagal memuat dokumentasi");
+      const nextStories = Array.isArray(data.posts) ? data.posts : [];
+      const total = Math.max(0, Number(data.total) || 0);
+      const offset = Number(data.nextOffset ?? storyNextOffset + nextStories.length);
+      if (offset <= storyNextOffset && storyNextOffset < total) throw new Error("Dokumentasi belum dapat dimuat");
+      setStoryPosts(current => mergePosts(current, nextStories));
+      setStoryNextOffset(offset);
+      setTotalPosts(total);
+    } catch (err) {
+      setStoryError(err.message || "Gagal memuat dokumentasi");
+    } finally {
+      storyRequestRef.current = false;
+      setStoryLoading(false);
+    }
+  }, [storyNextOffset, totalPosts]);
 
   useEffect(() => {
-    if (!archiveOpen) return;
-    const controller = new AbortController();
-    setArchiveLoading(true);
-    setArchiveError("");
-    setArchivePosts([]);
-    (async () => {
-      try {
-        const response = await fetch(getTimelinePostsUrl({ limit: DOCUMENTATION_PAGE_SIZE, offset: archivePage * DOCUMENTATION_PAGE_SIZE }), { cache: "no-store", signal: controller.signal });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Gagal memuat dokumentasi");
-        if (controller.signal.aborted) return;
-        const total = Math.max(0, Number(data.total) || 0);
-        setTotalPosts(total);
-        const lastPage = Math.max(0, Math.ceil(total / DOCUMENTATION_PAGE_SIZE) - 1);
-        if (archivePage > lastPage) { setArchivePage(lastPage); return; }
-        setArchivePosts(Array.isArray(data.posts) ? data.posts : []);
-      } catch (err) {
-        if (!controller.signal.aborted) setArchiveError(err.message || "Gagal memuat dokumentasi");
-      } finally {
-        if (!controller.signal.aborted) setArchiveLoading(false);
-      }
-    })();
-    return () => controller.abort();
-  }, [archiveOpen, archivePage]);
+    const rail = storyRailRef.current;
+    const target = storyMoreRef.current;
+    if (!storyExpanded || !rail || !target || storyLoading || storyError || storyNextOffset >= totalPosts) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) loadMoreStories();
+    }, { root: rail, rootMargin: "0px 80px 0px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [storyExpanded, storyLoading, storyError, storyNextOffset, totalPosts, loadMoreStories]);
+
+  useEffect(() => {
+    if (!storyExpanded || firstHiddenStoryRef.current === null) return;
+    const rail = storyRailRef.current;
+    const item = rail?.querySelectorAll("button[data-story-post]")[firstHiddenStoryRef.current];
+    if (!item) return;
+    firstHiddenStoryRef.current = null;
+    const left = rail.scrollLeft + item.getBoundingClientRect().left - rail.getBoundingClientRect().left - 4;
+    rail.scrollTo({ left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    item.focus({ preventScroll: true });
+  }, [storyExpanded, storyPosts.length]);
+
+  function moveStoryRail(direction) {
+    const rail = storyRailRef.current;
+    if (!rail) return;
+    if (direction > 0 && rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 12 && storyNextOffset < totalPosts) {
+      loadMoreStories();
+    }
+    rail.scrollBy({ left: direction * Math.max(76, rail.clientWidth - 76), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
 
   useEffect(() => {
     const id = pendingDocumentationPostRef.current;
@@ -594,16 +628,12 @@ export default function TimelineClient() {
   }, [posts]);
 
   function openDocumentation() {
-    setArchivePage(0);
-    setArchivePosts([]);
-    setArchiveError("");
-    setArchiveLoading(true);
-    setArchiveOpen(true);
-    archiveRef.current?.showModal();
+    firstHiddenStoryRef.current = visibleStoryPosts.length;
+    setStoryExpanded(true);
+    if (storyNextOffset < totalPosts) loadMoreStories();
   }
 
   function selectDocumentation(post) {
-    archiveRef.current?.close();
     if (posts.some(item => item.id === post.id)) {
       scrollToPost(post.id);
       return;
@@ -612,9 +642,8 @@ export default function TimelineClient() {
     setPosts(current => mergePosts([post], current));
   }
 
-  const visibleStoryPosts = storyPosts.slice(0, totalPosts > storySlots ? Math.max(0, storySlots - 1) : storySlots);
+  const visibleStoryPosts = storyExpanded ? storyPosts : storyPosts.slice(0, totalPosts > storySlots ? Math.max(0, storySlots - 1) : storySlots);
   const hiddenStoryCount = Math.max(0, totalPosts - visibleStoryPosts.length);
-  const archivePageCount = Math.max(1, Math.ceil(totalPosts / DOCUMENTATION_PAGE_SIZE));
 
   useEffect(() => {
     setReactionMap(readReactionMap());
@@ -881,37 +910,27 @@ export default function TimelineClient() {
       {error ? <div className="timeline-alert">{error}</div> : null}
 
       {!loading && hasPosts ? (
-        <section ref={storyRailRef} className="timeline-story-rail" style={{ "--story-slots": storySlots }} aria-label="Navigasi postingan kegiatan">
+        <div className="timeline-documentation">
+        <section ref={storyRailRef} className={`timeline-story-rail${storyExpanded ? " is-expanded" : ""}`} style={{ "--story-slots": storySlots }} aria-label="Navigasi postingan kegiatan" tabIndex={storyExpanded ? 0 : undefined} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "ArrowLeft" || event.key === "ArrowRight")) { event.preventDefault(); moveStoryRail(event.key === "ArrowRight" ? 1 : -1); } }}>
           {visibleStoryPosts.map((post, index) => {
             const coverImage = getCoverImage(post);
             const isRead = readPostIds.has(post.id);
             return (
-              <button key={post.id} type="button" className={`timeline-story-item${isRead ? " read" : " unread"}`} onClick={() => selectDocumentation(post)} aria-label={`Buka postingan ${post.title || index + 1}`}>
+              <button key={post.id} type="button" data-story-post className={`timeline-story-item${isRead ? " read" : " unread"}`} onClick={() => selectDocumentation(post)} aria-label={`Buka postingan ${post.title || index + 1}`}>
                 <span className="timeline-story-ring">
-                  {coverImage ? <img src={coverImage.image_url} alt="" /> : <span aria-hidden="true">A</span>}
+                  {coverImage ? <img src={coverImage.image_url} alt="" loading="lazy" /> : <span aria-hidden="true">A</span>}
                 </span>
                 <small>{post.category || `Post ${index + 1}`}</small>
               </button>
             );
           })}
-          {hiddenStoryCount > 0 && <button type="button" className="timeline-story-item timeline-story-more" onClick={openDocumentation} aria-label={`Lihat ${hiddenStoryCount} dokumentasi lainnya`} aria-haspopup="dialog"><span className="timeline-story-ring"><strong>+{hiddenStoryCount.toLocaleString("id-ID")}</strong></span></button>}
+          {!storyExpanded && hiddenStoryCount > 0 && <button type="button" className="timeline-story-item timeline-story-more" onClick={openDocumentation} aria-label={`Lihat ${hiddenStoryCount} dokumentasi lainnya`} aria-expanded={storyExpanded}><span className="timeline-story-ring"><strong>+{hiddenStoryCount.toLocaleString("id-ID")}</strong></span></button>}
+          {storyExpanded && storyNextOffset < totalPosts && <button ref={storyMoreRef} type="button" className="timeline-story-item timeline-story-more" onClick={loadMoreStories} disabled={storyLoading} aria-label={storyError ? "Coba lagi memuat dokumentasi" : "Muat dokumentasi berikutnya"}><span className="timeline-story-ring"><strong>{storyLoading ? "…" : storyError ? "↻" : "+" + hiddenStoryCount.toLocaleString("id-ID")}</strong></span><small>{storyLoading ? "Memuat" : storyError ? "Coba lagi" : "Lainnya"}</small></button>}
         </section>
+        {storyExpanded && <div className="timeline-story-controls"><button type="button" aria-label="Geser dokumentasi ke kiri" onClick={() => moveStoryRail(-1)}>‹</button><span aria-live="polite">{storyPosts.length} / {totalPosts} dokumentasi</span><button type="button" aria-label="Geser dokumentasi ke kanan" onClick={() => moveStoryRail(1)}>›</button></div>}
+        {storyError && <p className="timeline-story-error" role="alert">{storyError}</p>}
+        </div>
       ) : null}
-
-      <dialog ref={archiveRef} className="timeline-documentation-dialog" aria-labelledby="documentation-dialog-title" onClose={() => setArchiveOpen(false)} onClick={event => { if (event.target === event.currentTarget) archiveRef.current?.close(); }}>
-        <div className="timeline-documentation-header"><div><h2 id="documentation-dialog-title">Dokumentasi kegiatan</h2><p>{totalPosts.toLocaleString("id-ID")} postingan</p></div><button type="button" className="public-modal-close" aria-label="Tutup dokumentasi" onClick={() => archiveRef.current?.close()}>×</button></div>
-        {archiveLoading ? <p role="status">Memuat dokumentasi...</p> : archiveError ? <p role="alert">{archiveError}</p> : archivePosts.length ? <div className="timeline-documentation-list">
-          {archivePosts.map(post => {
-            const cover = getCoverImage(post);
-            return <button type="button" key={post.id} className="timeline-documentation-item" onClick={() => selectDocumentation(post)}>
-              <span className="timeline-documentation-thumb">{cover ? <img src={cover.image_url} alt="" loading="lazy"/> : "A"}</span>
-              <span className="timeline-documentation-copy"><strong>{post.title || "Dokumentasi kegiatan"}</strong><small>{formatDate(post.event_date || post.created_at)}</small></span>
-              {!readPostIds.has(post.id) && <span className="timeline-documentation-unread" aria-label="Belum dibaca"/>}
-            </button>;
-          })}
-        </div> : <p>Belum ada dokumentasi.</p>}
-        {archivePageCount > 1 && <div className="public-pagination"><button type="button" disabled={archiveLoading || archivePage === 0} onClick={() => setArchivePage(page => page - 1)}>Sebelumnya</button><span>{archivePage + 1} / {archivePageCount}</span><button type="button" disabled={archiveLoading || archivePage + 1 >= archivePageCount} onClick={() => setArchivePage(page => page + 1)}>Berikutnya</button></div>}
-      </dialog>
 
       {loading ? <TimelineSkeleton /> : null}
 
