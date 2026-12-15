@@ -234,3 +234,15 @@ test("payment and arrears share compact icon pagination",()=>{
   assert.match(read("components/public/tabs/PaymentStatusTab.js"),/<PublicKasPagination page=\{page\} totalPages=\{totalPagePay\} onPageChange=\{setPaySlideIndex\}/);
   assert.match(read("components/public/tabs/ArrearsTab.js"),/<PublicKasPagination page=\{page\} totalPages=\{totalPageInsight\} onPageChange=\{setInsightSlideIndex\}/);
 });
+
+test("public header uses the existing residence emblem and a responsive readable wordmark",()=>{
+  const source=read("components/public/PublicBottomNav.js");
+  const css=read("components/public/PublicBottomNav.css");
+  assert.match(source,/<img className="public-brand-logo" src="\/logo\.png" alt="" width=\{44\} height=\{44\}/);
+  assert.match(source,/<strong>Amarta Residence<\/strong>/);
+  assert.match(source,/<small>Blok E <span aria-hidden="true">·<\/span> Portal Warga<\/small>/);
+  assert.match(css,/\.public-brand\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\)[^}]*align-items:center/);
+  assert.match(css,/\.public-brand-logo\s*\{[^}]*width:44px[^}]*height:44px[^}]*object-fit:contain/);
+  assert.match(css,/\.public-brand-copy\s*\{[^}]*min-width:0/);
+  assert.doesNotMatch(css.match(/\.public-brand\s*\{([^}]+)\}/)[1],/overflow:hidden|white-space:nowrap|text-overflow/);
+});

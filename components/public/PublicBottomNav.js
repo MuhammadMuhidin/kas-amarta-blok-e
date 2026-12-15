@@ -72,7 +72,13 @@ export default function PublicBottomNav({ global = false } = {}) {
   return <>
     <header className="public-site-header">
       <div className="public-header-inner">
-        <div className="public-brand"><strong>Amarta Residence</strong><small>Blok E</small></div>
+        <div className="public-brand">
+          <img className="public-brand-logo" src="/logo.png" alt="" width={44} height={44} />
+          <div className="public-brand-copy">
+            <strong>Amarta Residence</strong>
+            <small>Blok E <span aria-hidden="true">·</span> Portal Warga</small>
+          </div>
+        </div>
         <nav className="public-desktop-nav" aria-label="Navigasi desktop">
           {links.map(item => navLink(item))}{moreButton()}
         </nav>
