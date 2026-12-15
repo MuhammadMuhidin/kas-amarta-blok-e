@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import ArrearsTab from "@/components/public/tabs/ArrearsTab";
 import CashflowTab from "@/components/public/tabs/CashflowTab";
@@ -28,15 +28,32 @@ import { formatCashflowNote } from "@/lib/public/publicFormatters";
 const perPagePay = 20;
 const perPageInsight = 4;
 const chunk = 20;
+const desktopPaymentChunk = 40;
+const desktopArrearsChunk = 20;
+const desktopQuery = "(min-width: 1024px)";
+
+function subscribeDesktop(callback) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+function getDesktopSnapshot() {
+  return window.matchMedia(desktopQuery).matches;
+}
+function getServerDesktopSnapshot() {
+  return false;
+}
 
 export default function PublicPageClient() {
   const router = useRouter();
-  const paySliderRef = useRef(null);
+  const isDesktop = useSyncExternalStore(subscribeDesktop, getDesktopSnapshot, getServerDesktopSnapshot);
   const { data, insight, loading, error, selectedPeriod, setSelectedPeriod, reload } = usePublicSummary();
 
   const [activeTab, setActiveTab] = useState("payment");
   const [searchTerm, setSearchTerm] = useState("");
   const [loadedCashflow, setLoadedCashflow] = useState(20);
+  const [loadedPayment, setLoadedPayment] = useState(desktopPaymentChunk);
+  const [loadedArrears, setLoadedArrears] = useState(desktopArrearsChunk);
   const [showInsightModal, setShowInsightModal] = useState(false);
   const [modalType, setModalType] = useState("last");
   const [paySlideIndex, setPaySlideIndex] = useState(0);
@@ -136,14 +153,19 @@ export default function PublicPageClient() {
           active={activeTab === "payment"}
           periods={visiblePeriods}
           selectedPeriod={selectedPeriod}
-          setSelectedPeriod={setSelectedPeriod}
+          setSelectedPeriod={period => {
+            setLoadedPayment(desktopPaymentChunk);
+            setSelectedPeriod(period);
+          }}
+          isDesktop={isDesktop}
+          loadedCount={loadedPayment}
+          onLoadMore={() => setLoadedPayment(count => count + desktopPaymentChunk)}
           paymentList={paymentList}
           totalPagePay={totalPagePay}
           perPagePay={perPagePay}
           paySlideIndex={paySlideIndex}
           setPaySlideIndex={setPaySlideIndex}
           setSelectedResident={setSelectedResident}
-          paySliderRef={paySliderRef}
         />
 
         <CashflowTab
@@ -163,6 +185,9 @@ export default function PublicPageClient() {
         <ArrearsTab
           active={activeTab === "arrears"}
           insightResult={insightResult}
+          isDesktop={isDesktop}
+          loadedCount={loadedArrears}
+          onLoadMore={() => setLoadedArrears(count => count + desktopArrearsChunk)}
           totalPageInsight={totalPageInsight}
           perPageInsight={perPageInsight}
           insightSlideIndex={insightSlideIndex}

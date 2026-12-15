@@ -147,3 +147,26 @@ test("public hero renders immediately with no duplicate timeline heading or navi
   assert.match(css,/^\.public-home-hero-wrap\s*\{[^}]*padding-top:0!important/m);
   assert.match(timeline,/\{loading \? <TimelineSkeleton/);
 });
+
+test("desktop cash payment and arrears extend vertically while mobile pagination remains",()=>{
+  const client=read("components/public/PublicPageClient.js");
+  const payment=read("components/public/tabs/PaymentStatusTab.js");
+  const arrears=read("components/public/tabs/ArrearsTab.js");
+  const skeleton=read("components/public/PublicRouteSkeleton.js");
+  const css=read("app/public-design.css");
+  assert.match(client,/const desktopQuery = "\(min-width: 1024px\)"/);
+  assert.match(client,/const desktopPaymentChunk = 40/);
+  assert.match(client,/const desktopArrearsChunk = 20/);
+  assert.match(client,/const perPagePay = 20/);
+  assert.match(client,/const perPageInsight = 4/);
+  assert.match(client,/useSyncExternalStore\(subscribeDesktop, getDesktopSnapshot, getServerDesktopSnapshot\)/);
+  assert.match(client,/setLoadedPayment\(desktopPaymentChunk\);\s*setSelectedPeriod\(period\)/);
+  for(const [source,list] of [[payment,"paymentList"],[arrears,"insightResult"]]){
+    assert.ok(source.includes("isDesktop ? "+list+".slice(0, loadedCount)"));
+    assert.ok(source.includes("isDesktop && loadedCount < "+list+".length"));
+    assert.match(source,/!isDesktop && totalPage/);
+    assert.match(source,/onClick=\{onLoadMore\}>Muat lebih banyak/);
+  }
+  assert.match(skeleton,/public-kas-skeleton-grid[\s\S]*?length: 40/);
+  assert.match(css,/@media\(max-width:1023px\)\s*\{\s*\.public-kas-skeleton-grid > :nth-child\(n\+11\)\s*\{ display:none; \}/);
+});

@@ -69,8 +69,8 @@ function KasSkeleton({ includeHero = true }) {
       <div className={styles.kasHeading} aria-hidden="true">
         <span className={`${styles.line} ${styles.heading}`} />
       </div>
-      <div className="pay-grid public-payment-grid" aria-hidden="true">
-        {Array.from({ length: 10 }).map((_, index) => (
+      <div className="pay-grid public-payment-grid public-kas-skeleton-grid" aria-hidden="true">
+        {Array.from({ length: 40 }).map((_, index) => (
           <span className={`${styles.block} ${styles.gridItem}`} key={index} />
         ))}
       </div>
