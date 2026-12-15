@@ -26,7 +26,7 @@ import {
 import { formatCashflowNote } from "@/lib/public/publicFormatters";
 
 const perPagePay = 20;
-const perPageInsight = 4;
+const perPageInsight = 5;
 const chunk = 20;
 const desktopPaymentChunk = 40;
 const desktopArrearsChunk = 20;

@@ -158,7 +158,7 @@ test("desktop cash payment and arrears extend vertically while mobile pagination
   assert.match(client,/const desktopPaymentChunk = 40/);
   assert.match(client,/const desktopArrearsChunk = 20/);
   assert.match(client,/const perPagePay = 20/);
-  assert.match(client,/const perPageInsight = 4/);
+  assert.match(client,/const perPageInsight = 5/);
   assert.match(client,/useSyncExternalStore\(subscribeDesktop, getDesktopSnapshot, getServerDesktopSnapshot\)/);
   assert.match(client,/setLoadedPayment\(desktopPaymentChunk\);\s*setSelectedPeriod\(period\)/);
   for(const [source,list] of [[payment,"paymentList"],[arrears,"insightResult"]]){
