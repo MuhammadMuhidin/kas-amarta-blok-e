@@ -122,7 +122,7 @@ function buildPaymentProofAlertMessage({ proof, member, appConfig, appBaseUrl })
   ].join("\n");
 }
 
-async function notifyAdminPaymentProofSubmitted({ proof, member, appConfig }) {
+export async function notifyAdminPaymentProofSubmitted({ proof, member, appConfig }) {
   const appBaseUrl = await getIntegrationConfigString("APP_URL");
   const message = buildPaymentProofAlertMessage({ proof, member, appConfig, appBaseUrl });
   const fallbackName = `bukti-pembayaran-${proof.person_house}-${proof.period}`;
