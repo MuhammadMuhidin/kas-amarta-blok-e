@@ -8,12 +8,7 @@
   background: var(--bg, #f8fafc);
 }
 
-.contentOnly {
-  max-width: none;
-  min-height: auto;
-  margin: 0;
-  padding: 0 0 calc(68px + env(safe-area-inset-bottom, 0px));
-}
+.kasContent { width:100%; min-width:0; margin:0; padding:0; }
 
 .block,
 .line,
@@ -52,31 +47,10 @@
 .heroTextShort { width: min(350px, 64vw); }
 .heroButton { width: 126px; height: 34px; margin-top: 4px; border-radius: 999px; }
 
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
-  margin-bottom: 18px;
-}
-
-.tab { min-height: 44px; border-radius: 12px; }
-
-.summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.summaryItem { height: 66px; border-radius: 12px; }
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 8px;
-}
-
-.gridItem { height: 50px; border-radius: 12px; }
+.tab, .gridItem, .periodSelect { display:block; min-width:0; height:44px; border-radius:8px; }
+.periodLabel { display:block; width:72px; max-width:100%; height:12px; }
+.kasHeading { display:grid; margin:10px 0 8px; }
+.kasHeading .heading { height:18px; }
 
 .storyRail {
   display: flex;
@@ -149,10 +123,6 @@
 
 @media (max-width: 700px) {
   .page { padding: 12px 10px calc(104px + env(safe-area-inset-bottom, 0px)); }
-  .contentOnly { padding: 0 0 calc(70px + env(safe-area-inset-bottom, 0px)); }
-  .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .summary { gap: 6px; }
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .media { height: clamp(220px, 68vw, 340px); }
   .requestCopy { width: min(58%, 250px); }
   .pill { width: 104px; }
@@ -168,10 +138,5 @@
 .page { max-width:1100px;padding-inline:var(--public-gutter,16px); }
 .hero { justify-items:start;padding-inline:0; }
 .heroTitle,.heroText,.heroTextShort { max-width:100%; }
-.tab { min-height:64px;border-radius:8px; }
-.summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.summaryItem:first-child { grid-column:1/-1;height:84px; }
-.grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.gridItem { height:86px; }
 .requestList { min-height:auto; }
-@media(min-width:768px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));}.requestList{grid-template-columns:repeat(2,minmax(0,1fr));}.page{padding-bottom:40px;}}
+@media(min-width:768px){.requestList{grid-template-columns:repeat(2,minmax(0,1fr));}.page{padding-bottom:40px;}}

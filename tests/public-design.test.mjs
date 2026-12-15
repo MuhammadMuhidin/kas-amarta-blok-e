@@ -48,10 +48,10 @@ test("payment cards reserve equal compact rows and keep all status text",()=>{
   assert.match(source,/data-status=\{status.value \|\| "unknown"\}/);
   assert.match(source,/\{status.label\|\|"—"\}/);
   assert.match(source,/onClick=\{\(\)=>setSelectedResident\(person\)\}/);
-  assert.doesNotMatch(source,/PublicIcon/);
+  assert.doesNotMatch(source.match(/className="public-payment-item"[\s\S]*?<\/button>/)[0],/PublicIcon/);
   for(const label of ["Belum menjadi anggota","Sudah bayar","Dibebaskan","Sedang diproses","Belum bayar"]) assert.ok(statusSource.includes(label));
   assert.match(css,/\.public-payment-grid\s*\{[^}]*grid-auto-rows:1fr/);
-  assert.match(css,/\.public-payment-item\s*\{[^}]*min-height:48px/);
+  assert.match(css,/\.public-payment-item\s*\{[^}]*min-height:44px/);
   const pill=css.match(/\.public-payment-status\s*\{([^}]+)\}/)[1];
   assert.match(pill,/white-space:normal/);
   assert.match(pill,/max-width:100%/);
@@ -90,4 +90,24 @@ test("public request and complaint forms use consistent house number wording",()
   assert.match(complaint,/htmlFor="pengaduan-rumah">Nomor Rumah \*/);
   assert.match(complaint,/placeholder="E3-3"/);
   assert.doesNotMatch(complaint,/Contoh: A-05/);
+});
+
+test("public kas compact layout and loading share responsive tracks",()=>{
+  const css=read("app/public-design.css");
+  const hero=read("components/public/PublicHero.module.css");
+  const layout=read("app/kas/layout.js");
+  const payment=read("components/public/tabs/PaymentStatusTab.js");
+  const skeleton=read("components/public/PublicRouteSkeleton.js");
+  const loadingCss=read("components/public/PublicRouteSkeleton.module.css");
+  assert.match(layout,/className="public-kas-hero"/);
+  assert.match(hero,/font-size:clamp\(22px,3vw,30px\)/);
+  assert.match(css,/\.public-kas-tabs button\s*\{[^}]*min-height:44px[^}]*flex-direction:row/);
+  assert.match(css,/\.public-payment-grid\s*\{[^}]*gap:6px/);
+  assert.match(css,/\.public-kas-page select\s*\{[^}]*min-height:44px/);
+  assert.match(payment,/className="public-payment-period"/);
+  assert.match(payment,/aria-label="Sebelumnya"/);
+  assert.match(payment,/aria-label="Berikutnya"/);
+  for(const name of ["tab public-kas-tabs","public-payment-period","pay-grid public-payment-grid"]) assert.ok(skeleton.includes(name));
+  assert.match(loadingCss,/\.tab, \.gridItem, \.periodSelect\s*\{[^}]*height:44px/);
+  assert.doesNotMatch(loadingCss,/height:86px|min-height:64px/);
 });

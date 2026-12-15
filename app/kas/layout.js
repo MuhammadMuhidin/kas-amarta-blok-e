@@ -7,7 +7,7 @@ export default function KasLayout({ children }) {
   return (
     <>
       <div className="page-wrap public-home-hero-wrap">
-        <PublicHero title="Kas Warga" description="Informasi pembayaran dan keuangan warga." showManagerLink={false} />
+        <PublicHero title="Kas Warga" description="Informasi pembayaran dan keuangan warga." showManagerLink={false} className="public-kas-hero" />
       </div>
       {children}
     </>
