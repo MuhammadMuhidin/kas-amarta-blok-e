@@ -107,7 +107,7 @@ test("public kas compact layout and loading share responsive tracks",()=>{
   const loadingCss=read("components/public/PublicRouteSkeleton.module.css");
   assert.match(layout,/className="public-kas-hero"/);
   assert.match(hero,/font-size:clamp\(22px,3vw,30px\)/);
-  assert.match(css,/\.public-kas-tabs button\s*\{[^}]*min-height:44px[^}]*flex-direction:row/);
+  assert.match(css,/\.public-kas-tabs button\s*\{[^}]*min-height:var\(--kas-control-height,44px\)[^}]*flex-direction:row/);
   assert.match(css,/\.public-payment-grid\s*\{[^}]*gap:6px/);
   assert.match(css,/\.public-kas-page select\s*\{[^}]*min-height:44px/);
   assert.match(payment,/className="public-payment-period"/);
@@ -116,4 +116,20 @@ test("public kas compact layout and loading share responsive tracks",()=>{
   for(const name of ["tab public-kas-tabs","public-payment-period","pay-grid public-payment-grid"]) assert.ok(skeleton.includes(name));
   assert.match(loadingCss,/\.tab, \.gridItem, \.periodSelect\s*\{[^}]*height:44px/);
   assert.doesNotMatch(loadingCss,/height:86px|min-height:64px/);
+});
+
+test("period and kas menu use the same control height and expanded documentation has no pagination controls",()=>{
+  const css=read("app/public-design.css");
+  const timeline=read("components/timeline/TimelineClient.js");
+  assert.match(css,/--kas-control-height:44px/);
+  for(const selector of [/\.public-kas-tabs button\s*\{([^}]+)\}/,/\.public-payment-period select\s*\{([^}]+)\}/]){
+    const rule=css.match(selector)[1];
+    assert.match(rule,/(?:^|[;\s])height:var\(--kas-control-height,44px\)/);
+    assert.match(rule,/min-height:var\(--kas-control-height,44px\)/);
+    assert.match(rule,/box-sizing:border-box/);
+  }
+  assert.doesNotMatch(timeline,/timeline-story-controls/);
+  assert.doesNotMatch(css,/\.timeline-story-controls/);
+  assert.match(timeline,/root: rail/);
+  assert.match(timeline,/rail\.scrollBy/);
 });

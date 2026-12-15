@@ -927,7 +927,6 @@ export default function TimelineClient() {
           {!storyExpanded && hiddenStoryCount > 0 && <button type="button" className="timeline-story-item timeline-story-more" onClick={openDocumentation} aria-label={`Lihat ${hiddenStoryCount} dokumentasi lainnya`} aria-expanded={storyExpanded}><span className="timeline-story-ring"><strong>+{hiddenStoryCount.toLocaleString("id-ID")}</strong></span></button>}
           {storyExpanded && storyNextOffset < totalPosts && <button ref={storyMoreRef} type="button" className="timeline-story-item timeline-story-more" onClick={loadMoreStories} disabled={storyLoading} aria-label={storyError ? "Coba lagi memuat dokumentasi" : "Muat dokumentasi berikutnya"}><span className="timeline-story-ring"><strong>{storyLoading ? "…" : storyError ? "↻" : "+" + hiddenStoryCount.toLocaleString("id-ID")}</strong></span><small>{storyLoading ? "Memuat" : storyError ? "Coba lagi" : "Lainnya"}</small></button>}
         </section>
-        {storyExpanded && <div className="timeline-story-controls"><button type="button" aria-label="Geser dokumentasi ke kiri" onClick={() => moveStoryRail(-1)}>‹</button><span aria-live="polite">{storyPosts.length} / {totalPosts} dokumentasi</span><button type="button" aria-label="Geser dokumentasi ke kanan" onClick={() => moveStoryRail(1)}>›</button></div>}
         {storyError && <p className="timeline-story-error" role="alert">{storyError}</p>}
         </div>
       ) : null}
