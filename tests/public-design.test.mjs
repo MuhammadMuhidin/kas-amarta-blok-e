@@ -28,7 +28,7 @@ test("public navigation has three actions and no duplicate shortcuts",()=>{
 test("payment and arrears pagination no longer requires horizontal scrolling",()=>{
   for(const path of ["components/public/tabs/PaymentStatusTab.js","components/public/tabs/ArrearsTab.js"]){
     const source=read(path);
-    assert.ok(source.includes("Sebelumnya")&&source.includes("Berikutnya"));
+    assert.match(source,/<PublicKasPagination\b/);
     assert.doesNotMatch(source,/scrollLeft|onScroll=/);
   }
 });
@@ -111,8 +111,9 @@ test("public kas compact layout and loading share responsive tracks",()=>{
   assert.match(css,/\.public-payment-grid\s*\{[^}]*gap:6px/);
   assert.match(css,/\.public-kas-page select\s*\{[^}]*min-height:44px/);
   assert.match(payment,/className="public-payment-period"/);
-  assert.match(payment,/aria-label="Sebelumnya"/);
-  assert.match(payment,/aria-label="Berikutnya"/);
+  const pagination=read("components/public/PublicKasPagination.js");
+  assert.match(pagination,/aria-label="Sebelumnya"/);
+  assert.match(pagination,/aria-label="Berikutnya"/);
   for(const name of ["tab public-kas-tabs","public-payment-period","pay-grid public-payment-grid"]) assert.ok(skeleton.includes(name));
   assert.match(loadingCss,/\.tab, \.gridItem, \.periodSelect\s*\{[^}]*height:44px/);
   assert.doesNotMatch(loadingCss,/height:86px|min-height:64px/);
@@ -216,4 +217,20 @@ test("public header and page introductions use the same gutters and stable compa
   assert.match(hero,/\.hero\s*\{[^}]*gap:4px[^}]*padding:16px 0 8px/);
   assert.match(nav,/\.public-brand strong\s*\{[^}]*font-size:15px/);
   assert.match(nav,/\.public-brand small\s*\{[^}]*font-size:12px/);
+});
+
+test("payment and arrears share compact icon pagination",()=>{
+  const css=read("app/public-design.css");
+  const pagination=read("components/public/PublicKasPagination.js");
+  assert.match(pagination,/className="public-pagination public-kas-pagination"/);
+  assert.equal((pagination.match(/<PublicIcon name="right" size=\{18\}/g)||[]).length,2);
+  assert.match(pagination,/aria-live="polite"/);
+  assert.match(pagination,/disabled=\{page===0\}/);
+  assert.match(pagination,/disabled=\{page\+1>=totalPages\}/);
+  assert.match(pagination,/onPageChange\(page-1\)/);
+  assert.match(pagination,/onPageChange\(page\+1\)/);
+  assert.match(css,/\.public-pagination\.public-kas-pagination\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px/);
+  assert.match(css,/\.public-kas-pagination button:first-child svg\s*\{[^}]*rotate\(180deg\)/);
+  assert.match(read("components/public/tabs/PaymentStatusTab.js"),/<PublicKasPagination page=\{page\} totalPages=\{totalPagePay\} onPageChange=\{setPaySlideIndex\}/);
+  assert.match(read("components/public/tabs/ArrearsTab.js"),/<PublicKasPagination page=\{page\} totalPages=\{totalPageInsight\} onPageChange=\{setInsightSlideIndex\}/);
 });

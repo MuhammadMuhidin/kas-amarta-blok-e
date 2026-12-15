@@ -1,6 +1,6 @@
 "use client";
 import { formatPeriod } from "@/lib/public/publicFormatters";
-import PublicIcon from "@/components/public/PublicIcon";
+import PublicKasPagination from "@/components/public/PublicKasPagination";
 export default function PaymentStatusTab({ active, periods, selectedPeriod, setSelectedPeriod, paymentList, totalPagePay, perPagePay, paySlideIndex, setPaySlideIndex, setSelectedResident, isDesktop, loadedCount, onLoadMore }) {
   const page = Math.min(paySlideIndex, totalPagePay - 1);
   const items = isDesktop ? paymentList.slice(0, loadedCount) : paymentList.slice(page * perPagePay, (page + 1) * perPagePay);
@@ -19,6 +19,6 @@ export default function PaymentStatusTab({ active, periods, selectedPeriod, setS
       </button>;})}
     </div> : <p className="public-empty">Belum ada data pembayaran pada periode ini.</p>}
     {isDesktop && loadedCount < paymentList.length && <button type="button" className="public-secondary-button public-kas-load-more" onClick={onLoadMore}>Muat lebih banyak</button>}
-    {!isDesktop && totalPagePay>1 && <div className="public-pagination public-payment-pagination"><button type="button" aria-label="Sebelumnya" title="Sebelumnya" disabled={page===0} onClick={()=>setPaySlideIndex(page-1)}><PublicIcon name="right" size={18}/></button><span aria-live="polite">{page+1} / {totalPagePay}</span><button type="button" aria-label="Berikutnya" title="Berikutnya" disabled={page+1>=totalPagePay} onClick={()=>setPaySlideIndex(page+1)}><PublicIcon name="right" size={18}/></button></div>}
+    {!isDesktop && totalPagePay>1 && <PublicKasPagination page={page} totalPages={totalPagePay} onPageChange={setPaySlideIndex}/>}
   </section>;
 }
