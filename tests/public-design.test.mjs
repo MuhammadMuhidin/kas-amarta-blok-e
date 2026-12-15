@@ -170,3 +170,13 @@ test("desktop cash payment and arrears extend vertically while mobile pagination
   assert.match(skeleton,/public-kas-skeleton-grid[\s\S]*?length: 40/);
   assert.match(css,/@media\(max-width:1023px\)\s*\{\s*\.public-kas-skeleton-grid > :nth-child\(n\+11\)\s*\{ display:none; \}/);
 });
+
+test("desktop PDF report fills available viewport without changing mobile viewer",()=>{
+  const css=read("app/public-design.css");
+  assert.match(css,/\.public-report-viewer\s*\{[^}]*height:clamp\(320px,70dvh,900px\)/);
+  const desktop=css.match(/@media\(min-width:1024px\)\s*\{([\s\S]*?)\n\}/)[1];
+  assert.match(desktop,/\.public-report-page\s*\{[^}]*display:flex[^}]*flex-direction:column[^}]*height:100dvh/);
+  assert.match(desktop,/\.public-report-card\s*\{[^}]*flex:1 1 auto[^}]*min-height:0/);
+  assert.match(desktop,/\.public-report-viewer\s*\{[^}]*flex:1 1 0[^}]*min-height:0[^}]*height:auto/);
+  assert.match(read("app/report/page.js"),/defaultScale=\{SpecialZoomLevel.PageFit\}/);
+});
