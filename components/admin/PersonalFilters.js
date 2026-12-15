@@ -1,50 +1,18 @@
-import StatsCard from "@/components/admin/StatsCard";
+import { MemberIcon } from "@/components/admin/PersonalTable";
 
-export default function PersonalFilters({
-  memberFilter,
-  toggleMemberFilter,
-  stats,
-  memberSearch,
-  setMemberSearch,
-}) {
-  return (
-    <>
-      <div className="admin-summary-cards">
-        <StatsCard
-          label="Active"
-          value={stats.active}
-          active={memberFilter === "ACTIVE"}
-          onClick={() => toggleMemberFilter("ACTIVE")}
-        />
-
-        <StatsCard
-          label="Inactive"
-          value={stats.inactive}
-          active={memberFilter === "INACTIVE"}
-          onClick={() => toggleMemberFilter("INACTIVE")}
-        />
-
-        <StatsCard
-          label="Trash Active"
-          value={stats.trashActive}
-          active={memberFilter === "TRASH_ACTIVE"}
-          onClick={() => toggleMemberFilter("TRASH_ACTIVE")}
-        />
-
-        <StatsCard
-          label="Non-Trash"
-          value={stats.trashInactive}
-          active={memberFilter === "TRASH_INACTIVE"}
-          onClick={() => toggleMemberFilter("TRASH_INACTIVE")}
-        />
-      </div>
-
-      <input
-        className="admin-input"
-        placeholder="Search house or name"
-        value={memberSearch}
-        onChange={(e) => setMemberSearch(e.target.value)}
-      />
-    </>
-  );
+export default function PersonalFilters({ memberFilter, toggleMemberFilter, stats, memberSearch, setMemberSearch }) {
+  const options = [
+    ["Active", "ACTIVE", stats.active],
+    ["Inactive", "INACTIVE", stats.inactive],
+    ["Trash Active", "TRASH_ACTIVE", stats.trashActive],
+    ["Non-Trash", "TRASH_INACTIVE", stats.trashInactive],
+  ];
+  return <>
+    <div className="member-filters">
+      {options.map(([label, value, count]) => <button key={value} type="button" className="member-filter" aria-pressed={memberFilter === value} onClick={() => toggleMemberFilter(value)}>
+        <span>{label}</span><span className="member-filter-count"><strong>{count ?? 0}</strong><MemberIcon name="filter"/></span>
+      </button>)}
+    </div>
+    <label className="member-search"><MemberIcon name="search"/><input type="search" aria-label="Search house or name" placeholder="Search house or name" value={memberSearch} onChange={event => setMemberSearch(event.target.value)}/></label>
+  </>;
 }
