@@ -81,3 +81,13 @@ test("resident modal close is centered with clearance above divider",()=>{
   assert.match(css,/\.resident-header\s*\{[^}]*align-items:center[^}]*padding-bottom:12px/);
   assert.match(css,/\.public-modal-close\s*\{[^}]*place-items:center[^}]*width:44px;height:44px/);
 });
+
+test("public request and complaint forms use consistent house number wording",()=>{
+  const request=read("app/pengajuan/page.js");
+  const complaint=read("app/pengaduan/page.js");
+  assert.match(request,/field.key === "requester_house"/);
+  assert.match(request,/\{ \.\.\.field, label: "Nomor Rumah", placeholder: "E3-3" \}/);
+  assert.match(complaint,/htmlFor="pengaduan-rumah">Nomor Rumah \*/);
+  assert.match(complaint,/placeholder="E3-3"/);
+  assert.doesNotMatch(complaint,/Contoh: A-05/);
+});

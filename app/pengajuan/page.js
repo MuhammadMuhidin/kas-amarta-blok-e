@@ -316,7 +316,14 @@ export default function PengajuanPage() {
       const res = await fetch(APPROVAL_REQUESTS_API, { cache: "no-store" });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Gagal membaca master pengajuan");
-      setMasters(result.masters || []);
+      setMasters((result.masters || []).map((master) => ({
+        ...master,
+        fields_schema: (master.fields_schema || []).map((field) =>
+          field.key === "requester_house" || (field.type === "text" && /^nomor\s+(?:blok|rumah)$/i.test(String(field.label || "").trim()))
+            ? { ...field, label: "Nomor Rumah", placeholder: "E3-3" }
+            : field
+        ),
+      })));
       setSelectedCode((current) => current && result.masters?.some((master) => master.code === current) ? current : result.masters?.[0]?.code || "");
     } catch (err) {
       showMessage(err.message, "error");

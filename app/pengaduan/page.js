@@ -132,7 +132,7 @@ export default function PengaduanPage() {
               id="pengaduan-rumah"
               className="pengaduan-input"
               type="text"
-              placeholder="Contoh: A-05"
+              placeholder="E3-3"
               value={form.rumah}
               onChange={(e) => updateField("rumah", e.target.value)}
             />
