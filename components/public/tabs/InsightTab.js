@@ -188,21 +188,21 @@ export default function InsightTab({
             </div>
 
             <div className="modal-section insight-detail-modal-section">
-              <table className="detail-table insight-detail-table">
-                <thead>
-                  <tr>
-                    <th>Tanggal</th>
-                    <th>Keterangan</th>
-                    <th>Nominal</th>
+              <table className="detail-table insight-detail-table" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col">Tanggal</th>
+                    <th role="columnheader" scope="col">Keterangan</th>
+                    <th role="columnheader" scope="col">Nominal</th>
                   </tr>
                 </thead>
 
-                <tbody>
+                <tbody role="rowgroup">
                   {(modalType === "last" ? insight?.lastMonth?.expenses || [] : insight?.currentMonth?.expenses || []).map((expense, index) => (
-                    <tr key={index}>
-                      <td>{formatDate(expense.date)}</td>
-                      <td>{renderCashflowNote(expense.note, expense.receipt_url)}</td>
-                      <td>{formatMoney(expense.amount)}</td>
+                    <tr key={index} role="row">
+                      <td role="cell"><span className="insight-detail-mobile-label" aria-hidden="true">Tanggal</span>{formatDate(expense.date)}</td>
+                      <td role="cell"><span className="insight-detail-mobile-label" aria-hidden="true">Keterangan</span>{renderCashflowNote(expense.note, expense.receipt_url)}</td>
+                      <td role="cell"><span className="insight-detail-mobile-label" aria-hidden="true">Nominal</span>{formatMoney(expense.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

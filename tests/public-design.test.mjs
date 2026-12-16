@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { getKasSwipeDirection, getKasSwipePage } from "../lib/public/kasSwipe.mjs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("all public routes are included in theme lifecycle",()=>{
   for(const path of ["app/layout.js","components/RouteDocumentTheme.js","components/public/PublicThemePicker.js"]){
@@ -25,10 +26,11 @@ test("public navigation has three actions and no duplicate shortcuts",()=>{
   assert.match(css,/\.public-nav-link span\s*\{[^}]*white-space:normal/);
   assert.doesNotMatch(css,/text-overflow:\s*ellipsis/);
 });
-test("payment and arrears pagination no longer requires horizontal scrolling",()=>{
+test("payment and arrears share mobile swipe navigation without horizontal page overflow",()=>{
   for(const path of ["components/public/tabs/PaymentStatusTab.js","components/public/tabs/ArrearsTab.js"]){
     const source=read(path);
-    assert.match(source,/<PublicKasPagination\b/);
+    assert.match(source,/<PublicKasPagination enabled=\{!isDesktop && totalPage/);
+    assert.match(source,/<\/PublicKasPagination>/);
     assert.doesNotMatch(source,/scrollLeft|onScroll=/);
   }
 });
@@ -112,8 +114,8 @@ test("public kas compact layout and loading share responsive tracks",()=>{
   assert.match(css,/\.public-kas-page select\s*\{[^}]*min-height:44px/);
   assert.match(payment,/className="public-payment-period"/);
   const pagination=read("components/public/PublicKasPagination.js");
-  assert.match(pagination,/aria-label="Sebelumnya"/);
-  assert.match(pagination,/aria-label="Berikutnya"/);
+  assert.match(pagination,/onTouchStart=\{onTouchStart\}/);
+  assert.match(pagination,/onTouchEnd=\{onTouchEnd\}/);
   for(const name of ["tab public-kas-tabs","public-payment-period","pay-grid public-payment-grid"]) assert.ok(skeleton.includes(name));
   assert.match(loadingCss,/\.tab, \.gridItem, \.periodSelect\s*\{[^}]*height:44px/);
   assert.doesNotMatch(loadingCss,/height:86px|min-height:64px/);
@@ -219,20 +221,42 @@ test("public header and page introductions use the same gutters and stable compa
   assert.match(nav,/\.public-brand small\s*\{[^}]*font-size:12px/);
 });
 
-test("payment and arrears share compact icon pagination",()=>{
+test("payment and arrears share button-free swipe controls and keep taps available",()=>{
   const css=read("app/public-design.css");
   const pagination=read("components/public/PublicKasPagination.js");
-  assert.match(pagination,/className="public-pagination public-kas-pagination"/);
-  assert.equal((pagination.match(/<PublicIcon name="right" size=\{18\}/g)||[]).length,2);
+  assert.doesNotMatch(pagination,/<button|PublicIcon/);
+  assert.match(pagination,/if \(!enabled \|\| totalPages <= 1\) return children/);
   assert.match(pagination,/aria-live="polite"/);
-  assert.match(pagination,/disabled=\{page===0\}/);
-  assert.match(pagination,/disabled=\{page\+1>=totalPages\}/);
-  assert.match(pagination,/onPageChange\(page-1\)/);
-  assert.match(pagination,/onPageChange\(page\+1\)/);
-  assert.match(css,/\.public-pagination\.public-kas-pagination\s*\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px/);
-  assert.match(css,/\.public-kas-pagination button:first-child svg\s*\{[^}]*rotate\(180deg\)/);
-  assert.match(read("components/public/tabs/PaymentStatusTab.js"),/<PublicKasPagination page=\{page\} totalPages=\{totalPagePay\} onPageChange=\{setPaySlideIndex\}/);
-  assert.match(read("components/public/tabs/ArrearsTab.js"),/<PublicKasPagination page=\{page\} totalPages=\{totalPageInsight\} onPageChange=\{setInsightSlideIndex\}/);
+  assert.match(pagination,/onTouchCancel=/);
+  assert.match(pagination,/onClickCapture=/);
+  assert.match(pagination,/event.detail !== 0/);
+  assert.match(pagination,/event.stopPropagation\(\)/);
+  assert.match(pagination,/ArrowLeft/);
+  assert.match(css,/\.public-kas-swipe\s*\{[^}]*touch-action:pan-y pinch-zoom/);
+  assert.match(read("components/public/tabs/PaymentStatusTab.js"),/enabled=\{!isDesktop && totalPagePay>1\} page=\{page\} totalPages=\{totalPagePay\} onPageChange=\{setPaySlideIndex\}/);
+  assert.match(read("components/public/tabs/ArrearsTab.js"),/enabled=\{!isDesktop && totalPageInsight>1\} page=\{page\} totalPages=\{totalPageInsight\} onPageChange=\{setInsightSlideIndex\}/);
+});
+test("swipe requires deliberate horizontal movement, respects edges and never wraps",()=>{
+  for(const [dx,dy,expected] of [[-80,5,1],[80,-5,-1],[47,0,0],[0,100,0],[80,80,0],[-80,100,0]]) assert.equal(getKasSwipeDirection(dx,dy),expected);
+  assert.equal(getKasSwipePage(0,3,-1),0);
+  assert.equal(getKasSwipePage(0,3,1),1);
+  assert.equal(getKasSwipePage(2,3,1),2);
+  assert.equal(getKasSwipePage(2,3,-1),1);
+  assert.equal(getKasSwipePage(0,1,1),0);
+});
+test("mobile expense details stack all fields without clipping and keep desktop columns",()=>{
+  const source=read("components/public/tabs/InsightTab.js");
+  const css=read("app/public-design.css");
+  for(const [label,expression] of [["Tanggal","formatDate(expense.date)"],["Keterangan","renderCashflowNote(expense.note, expense.receipt_url)"],["Nominal","formatMoney(expense.amount)"]]){
+    assert.ok(source.includes('aria-hidden="true">'+label+'</span>{'+expression+'}'));
+    assert.ok(source.includes('scope="col">'+label+'</th>'));
+  }
+  assert.match(css,/\.insight-detail-mobile-label\s*\{\s*display:none/);
+  const mobile=css.slice(css.lastIndexOf("@media (max-width:767px)"));
+  assert.match(mobile,/\.insight-detail-table tbody tr\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+  const cell=mobile.match(/\.insight-detail-table tbody tr td\s*\{([^}]+)\}/)[1];
+  for(const rule of ["display:block!important","width:100%!important","white-space:normal!important","overflow:visible!important","overflow-wrap:anywhere!important"]) assert.ok(cell.includes(rule));
+  assert.match(source,/onOpenReceipt\(receiptUrl, note\)/);
 });
 
 test("public header uses the existing residence emblem and a responsive readable wordmark",()=>{
