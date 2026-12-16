@@ -233,7 +233,10 @@
 
   :root[data-admin-theme="default"] .admin-header,
   :root[data-admin-theme="default"] .admin-tabs,
-  :root[data-admin-theme="default"] .admin-mobile-topbar,
+  :root[data-admin-theme="default"] .admin-mobile-topbar {
+    background: var(--admin-glass-nav, var(--admin-bg));
+  }
+
   :root[data-admin-theme="ios"] .admin-header,
   :root[data-admin-theme="ios"] .admin-tabs,
   :root[data-admin-theme="ios"] .admin-mobile-topbar {
