@@ -88,11 +88,13 @@ const styles = {
     overflow: "hidden",
     display: "grid",
     gridTemplateRows: "auto minmax(0, 1fr) auto",
-    borderRadius: 18,
+    borderRadius: 24,
     border: "1px solid var(--admin-border)",
-    background: "var(--admin-card)",
+    background: "var(--admin-glass-elevated, var(--admin-card))",
+    backdropFilter: "blur(var(--admin-glass-modal-blur, 0px))",
+    WebkitBackdropFilter: "blur(var(--admin-glass-modal-blur, 0px))",
     color: "var(--admin-text)",
-    boxShadow: "0 24px 60px rgba(0, 0, 0, 0.35)",
+    boxShadow: "0 8px 32px rgba(0, 0, 0, 0.15)",
   },
   header: {
     padding: 18,
@@ -100,7 +102,7 @@ const styles = {
   },
   title: {
     fontSize: 17,
-    fontWeight: 900,
+    fontWeight: 600,
     marginBottom: 5,
   },
   description: {
