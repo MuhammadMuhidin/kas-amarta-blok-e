@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getKasSwipeDirection, getKasSwipePage, getKasSwipeOffset } from "../lib/public/kasSwipe.mjs";
+import { getKasScrollPage, getKasSwipePage } from "../lib/public/kasSwipe.mjs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("all public routes are included in theme lifecycle",()=>{
   for(const path of ["app/layout.js","components/RouteDocumentTheme.js","components/public/PublicThemePicker.js"]){
@@ -30,7 +30,7 @@ test("payment and arrears share mobile swipe navigation without horizontal page 
   for(const path of ["components/public/tabs/PaymentStatusTab.js","components/public/tabs/ArrearsTab.js"]){
     const source=read(path);
     assert.match(source,/<PublicKasPagination enabled=\{!isDesktop && totalPage/);
-    assert.match(source,/<\/PublicKasPagination>/);
+    assert.match(source,/renderPage=\{renderPage\}\/>/);
     assert.doesNotMatch(source,/scrollLeft|onScroll=/);
   }
 });
@@ -114,8 +114,8 @@ test("public kas compact layout and loading share responsive tracks",()=>{
   assert.match(css,/\.public-kas-page select\s*\{[^}]*min-height:44px/);
   assert.match(payment,/className="public-payment-period"/);
   const pagination=read("components/public/PublicKasPagination.js");
-  assert.match(pagination,/onTouchStart=\{onTouchStart\}/);
-  assert.match(pagination,/onTouchEnd=\{onTouchEnd\}/);
+  assert.match(pagination,/onScroll=\{handleScroll\}/);
+  assert.match(pagination,/scroll-snap|public-kas-swipe-viewport/);
   for(const name of ["tab public-kas-tabs","public-payment-period","pay-grid public-payment-grid"]) assert.ok(skeleton.includes(name));
   assert.match(loadingCss,/\.tab, \.gridItem, \.periodSelect\s*\{[^}]*height:44px/);
   assert.doesNotMatch(loadingCss,/height:86px|min-height:64px/);
@@ -221,41 +221,36 @@ test("public header and page introductions use the same gutters and stable compa
   assert.match(nav,/\.public-brand small\s*\{[^}]*font-size:12px/);
 });
 
-test("payment and arrears share button-free swipe controls and keep taps available",()=>{
+test("payment and arrears share native full-width scroll snap without pagination buttons",()=>{
   const css=read("app/public-design.css");
   const pagination=read("components/public/PublicKasPagination.js");
-  assert.doesNotMatch(pagination,/<button|PublicIcon/);
-  assert.match(pagination,/if \(!enabled \|\| totalPages <= 1\) return children/);
+  assert.doesNotMatch(pagination,/<button|PublicIcon|onTouchMove|onTouchEnd|preventDefault\(\).*touch/);
+  assert.match(pagination,/if \(!scrollEnabled\) return renderPage\(items\)/);
   assert.match(pagination,/aria-live="polite"/);
-  assert.match(pagination,/onTouchCancel=/);
-  assert.match(pagination,/onTouchMove=\{onTouchMove\}/);
   assert.doesNotMatch(pagination,/>Geser kiri \/ kanan</);
-  assert.match(pagination,/key=\{page\}/);
-  assert.match(css,/@keyframes kasSwipeEnterNext/);
-  assert.match(css,/@keyframes kasSwipeEnterPrevious/);
-  assert.match(css,/@media \(prefers-reduced-motion:reduce\)\s*\{[^}]*transform:none/);
-  assert.match(pagination,/onClickCapture=/);
-  assert.match(pagination,/event.detail !== 0/);
-  assert.match(pagination,/event.stopPropagation\(\)/);
+  assert.match(pagination,/Array.from\(\{ length: totalPages \}/);
+  assert.match(pagination,/items.slice\(index \* pageSize, \(index \+ 1\) \* pageSize\)/);
+  assert.match(pagination,/onScroll=\{handleScroll\}/);
   assert.match(pagination,/ArrowLeft/);
-  assert.match(css,/\.public-kas-swipe\s*\{[^}]*touch-action:pan-y pinch-zoom/);
-  assert.match(read("components/public/tabs/PaymentStatusTab.js"),/enabled=\{!isDesktop && totalPagePay>1\} page=\{page\} totalPages=\{totalPagePay\} onPageChange=\{setPaySlideIndex\}/);
-  assert.match(read("components/public/tabs/ArrearsTab.js"),/enabled=\{!isDesktop && totalPageInsight>1\} page=\{page\} totalPages=\{totalPageInsight\} onPageChange=\{setInsightSlideIndex\}/);
+  assert.match(pagination,/prefers-reduced-motion: reduce/);
+  assert.match(pagination,/new ResizeObserver\(sync\)/);
+  assert.match(pagination,/position.current.page !== page \|\| position.current.width !== width/);
+  assert.match(pagination,/if \(!active \|\| !viewport.clientWidth\) return/);
+  const rail=css.match(/\.public-kas-swipe-viewport\s*\{([^}]+)\}/)[1];
+  for(const rule of ["overflow-x:auto","scroll-snap-type:x mandatory","touch-action:pan-x pan-y pinch-zoom","overscroll-behavior-x:contain"]) assert.ok(rail.includes(rule),rule);
+  assert.match(css,/\.public-kas-swipe-page\s*\{[^}]*flex:0 0 100%[^}]*scroll-snap-align:start[^}]*scroll-snap-stop:always/);
+  assert.doesNotMatch(css,/kasSwipeEnterNext|kasSwipeEnterPrevious|public-kas-swipe-drag/);
+  const payment=read("components/public/tabs/PaymentStatusTab.js");
+  const arrears=read("components/public/tabs/ArrearsTab.js");
+  assert.match(payment,/enabled=\{!isDesktop && totalPagePay>1\} active=\{active\} page=\{page\} totalPages=\{totalPagePay\} onPageChange=\{setPaySlideIndex\} key=\{selectedPeriod\} items=\{items\} pageSize=\{perPagePay\}/);
+  assert.match(arrears,/enabled=\{!isDesktop && totalPageInsight>1\} active=\{active\} page=\{page\} totalPages=\{totalPageInsight\} onPageChange=\{setInsightSlideIndex\} items=\{items\} pageSize=\{perPageInsight\}/);
 });
-test("swipe requires deliberate horizontal movement, respects edges and never wraps",()=>{
-  for(const [dx,dy,expected] of [[-80,5,1],[80,-5,-1],[47,0,0],[0,100,0],[80,80,0],[-80,100,0]]) assert.equal(getKasSwipeDirection(dx,dy),expected);
+test("native swipe page calculation follows the nearest page and never wraps",()=>{
+  for(const [offset,width,count,expected] of [[0,320,3,0],[159,320,3,0],[160,320,3,1],[320,320,3,1],[479,320,3,1],[480,320,3,2],[640,320,3,2],[999,320,3,2],[-20,320,3,0],[20,0,3,0],[320,320,1,0],[375,375,5,1]]) assert.equal(getKasScrollPage(offset,width,count),expected);
   assert.equal(getKasSwipePage(0,3,-1),0);
   assert.equal(getKasSwipePage(0,3,1),1);
   assert.equal(getKasSwipePage(2,3,1),2);
   assert.equal(getKasSwipePage(2,3,-1),1);
-  assert.equal(getKasSwipePage(0,1,1),0);
-  assert.equal(getKasSwipeOffset(0,100,1,3),0);
-  assert.equal(getKasSwipeOffset(5,0,1,3),0);
-  assert.equal(getKasSwipeOffset(80,80,1,3),0);
-  assert.equal(getKasSwipeOffset(-200,0,1,3),-96);
-  assert.equal(getKasSwipeOffset(200,0,1,3),96);
-  assert.equal(getKasSwipeOffset(200,0,0,3),20);
-  assert.equal(getKasSwipeOffset(-200,0,2,3),-20);
 });
 test("mobile expense details keep date and amount compact and notes wrapping",()=>{
   const source=read("components/public/tabs/InsightTab.js");
