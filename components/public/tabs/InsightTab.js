@@ -200,9 +200,9 @@ export default function InsightTab({
                 <tbody role="rowgroup">
                   {(modalType === "last" ? insight?.lastMonth?.expenses || [] : insight?.currentMonth?.expenses || []).map((expense, index) => (
                     <tr key={index} role="row">
-                      <td role="cell"><span className="insight-detail-mobile-label" aria-hidden="true">Tanggal</span>{formatDate(expense.date)}</td>
-                      <td role="cell"><span className="insight-detail-mobile-label" aria-hidden="true">Keterangan</span>{renderCashflowNote(expense.note, expense.receipt_url)}</td>
-                      <td role="cell"><span className="insight-detail-mobile-label" aria-hidden="true">Nominal</span>{formatMoney(expense.amount)}</td>
+                      <td role="cell">{formatDate(expense.date)}</td>
+                      <td role="cell">{renderCashflowNote(expense.note, expense.receipt_url)}</td>
+                      <td role="cell">{formatMoney(expense.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

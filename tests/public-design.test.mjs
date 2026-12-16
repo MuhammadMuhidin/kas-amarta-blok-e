@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getKasSwipeDirection, getKasSwipePage } from "../lib/public/kasSwipe.mjs";
+import { getKasSwipeDirection, getKasSwipePage, getKasSwipeOffset } from "../lib/public/kasSwipe.mjs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("all public routes are included in theme lifecycle",()=>{
   for(const path of ["app/layout.js","components/RouteDocumentTheme.js","components/public/PublicThemePicker.js"]){
@@ -228,6 +228,12 @@ test("payment and arrears share button-free swipe controls and keep taps availab
   assert.match(pagination,/if \(!enabled \|\| totalPages <= 1\) return children/);
   assert.match(pagination,/aria-live="polite"/);
   assert.match(pagination,/onTouchCancel=/);
+  assert.match(pagination,/onTouchMove=\{onTouchMove\}/);
+  assert.doesNotMatch(pagination,/>Geser kiri \/ kanan</);
+  assert.match(pagination,/key=\{page\}/);
+  assert.match(css,/@keyframes kasSwipeEnterNext/);
+  assert.match(css,/@keyframes kasSwipeEnterPrevious/);
+  assert.match(css,/@media \(prefers-reduced-motion:reduce\)\s*\{[^}]*transform:none/);
   assert.match(pagination,/onClickCapture=/);
   assert.match(pagination,/event.detail !== 0/);
   assert.match(pagination,/event.stopPropagation\(\)/);
@@ -243,19 +249,29 @@ test("swipe requires deliberate horizontal movement, respects edges and never wr
   assert.equal(getKasSwipePage(2,3,1),2);
   assert.equal(getKasSwipePage(2,3,-1),1);
   assert.equal(getKasSwipePage(0,1,1),0);
+  assert.equal(getKasSwipeOffset(0,100,1,3),0);
+  assert.equal(getKasSwipeOffset(5,0,1,3),0);
+  assert.equal(getKasSwipeOffset(80,80,1,3),0);
+  assert.equal(getKasSwipeOffset(-200,0,1,3),-96);
+  assert.equal(getKasSwipeOffset(200,0,1,3),96);
+  assert.equal(getKasSwipeOffset(200,0,0,3),20);
+  assert.equal(getKasSwipeOffset(-200,0,2,3),-20);
 });
-test("mobile expense details stack all fields without clipping and keep desktop columns",()=>{
+test("mobile expense details keep date and amount compact and notes wrapping",()=>{
   const source=read("components/public/tabs/InsightTab.js");
   const css=read("app/public-design.css");
   for(const [label,expression] of [["Tanggal","formatDate(expense.date)"],["Keterangan","renderCashflowNote(expense.note, expense.receipt_url)"],["Nominal","formatMoney(expense.amount)"]]){
-    assert.ok(source.includes('aria-hidden="true">'+label+'</span>{'+expression+'}'));
+    assert.ok(source.includes('role="cell">{'+expression+'}'));
     assert.ok(source.includes('scope="col">'+label+'</th>'));
   }
-  assert.match(css,/\.insight-detail-mobile-label\s*\{\s*display:none/);
-  const mobile=css.slice(css.lastIndexOf("@media (max-width:767px)"));
-  assert.match(mobile,/\.insight-detail-table tbody tr\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
-  const cell=mobile.match(/\.insight-detail-table tbody tr td\s*\{([^}]+)\}/)[1];
-  for(const rule of ["display:block!important","width:100%!important","white-space:normal!important","overflow:visible!important","overflow-wrap:anywhere!important"]) assert.ok(cell.includes(rule));
+  const mobile=css.slice(css.lastIndexOf("@media (width < 768px)"));
+  assert.match(mobile,/\.insight-detail-table tbody tr\s*\{[^}]*display:flex[^}]*flex-wrap:wrap/);
+  const cell=mobile.match(/\.detail-table\.insight-detail-table tbody tr td\s*\{([^}]+)\}/)[1];
+  for(const rule of ["display:block!important","width:auto!important","white-space:normal!important","overflow:visible!important","overflow-wrap:anywhere!important"]) assert.ok(cell.includes(rule));
+  assert.match(mobile,/\.detail-table\.insight-detail-table tbody tr td:first-child\s*\{[^}]*width:auto!important[^}]*white-space:nowrap!important/);
+  assert.match(mobile,/\.detail-table\.insight-detail-table tbody tr td:nth-child\(2\)\s*\{[^}]*width:100%!important/);
+  assert.match(mobile,/\.detail-table\.insight-detail-table tbody tr td:last-child\s*\{[^}]*width:auto!important/);
+  assert.match(mobile,/\.insight-detail-modal-section\s*\{[^}]*min-height:0[^}]*overflow-y:auto/);
   assert.match(source,/onOpenReceipt\(receiptUrl, note\)/);
 });
 

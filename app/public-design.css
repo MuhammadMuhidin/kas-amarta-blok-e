@@ -51,7 +51,18 @@ body:has(.public-site-header) .public-payment-grid { display:grid;grid-template-
 body:has(.public-site-header) .public-payment-period select { box-sizing:border-box;width:100%;min-width:0;height:var(--kas-control-height,44px);min-height:var(--kas-control-height,44px);margin:0;padding:0 8px;font-size:13px;line-height:1.3; }
 .public-kas-swipe { min-width:0;touch-action:pan-y pinch-zoom; }
 .public-kas-swipe:focus-visible { outline:2px solid var(--primary);outline-offset:2px; }
-.public-kas-swipe-indicator { display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums; }
+.public-kas-swipe-viewport { overflow:clip;padding:2px;margin:-2px; }
+.public-kas-swipe-drag { transform:translateX(var(--kas-swipe-offset,0px));transition:transform 180ms ease-out; }
+.public-kas-swipe-drag[data-dragging="true"] { transition:none; }
+.public-kas-swipe-page[data-direction="1"] { animation:kasSwipeEnterNext 220ms ease-out both; }
+.public-kas-swipe-page[data-direction="-1"] { animation:kasSwipeEnterPrevious 220ms ease-out both; }
+@keyframes kasSwipeEnterNext { from { transform:translateX(36px);opacity:.6; } to { transform:translateX(0);opacity:1; } }
+@keyframes kasSwipeEnterPrevious { from { transform:translateX(-36px);opacity:.6; } to { transform:translateX(0);opacity:1; } }
+@media (prefers-reduced-motion:reduce) {
+  .public-kas-swipe-drag { transform:none;transition:none; }
+  .public-kas-swipe-page[data-direction] { animation:none; }
+}
+.public-kas-swipe-indicator { display:flex;justify-content:center;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums; }
 .public-payment-status[data-status="paid"] { --payment-status-color:var(--success); }
 .public-payment-status[data-status="unpaid"] { --payment-status-color:var(--danger); }
 .public-payment-status[data-status="processing"] { --payment-status-color:var(--warning,var(--primary)); }
@@ -244,15 +255,19 @@ body:has(.public-site-header) .timeline-page .timeline-story-rail.is-expanded .t
  body:has(.public-site-header) .timeline-page .timeline-story-ring { width:min(100%,60px); }
 }
 
-/* Public expense details: keep the desktop table, stack complete fields on mobile. */
-.insight-detail-mobile-label { display:none; }
-@media (max-width:767px) {
+/* Public expense details: desktop table; compact, wrapping transaction rows on mobile. */
+@media (width < 768px) {
   body:has(.public-site-header) .public-kas-page .public-kas-swipe .pay-grid { touch-action:auto!important; }
-  body:has(.public-site-header) .public-kas-page .insight-detail-table { display:block!important;position:relative;margin:10px 0 0!important; }
+  body:has(.public-site-header) .public-kas-page .modal-box.insight-detail-modal-box { display:flex;flex-direction:column;overflow:hidden!important; }
+  .insight-detail-modal-header { flex:0 0 auto; }
+  .insight-detail-modal-section { flex:0 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain; }
+  body:has(.public-site-header) .public-kas-page .insight-detail-table { display:block!important;position:relative;margin:0!important; }
   body:has(.public-site-header) .public-kas-page .insight-detail-table thead { position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
-  body:has(.public-site-header) .public-kas-page .insight-detail-table tbody { display:grid;gap:8px;min-width:0; }
-  body:has(.public-site-header) .public-kas-page .insight-detail-table tbody tr { display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:10px;border:1px solid var(--border);border-radius:8px;min-width:0; }
-  body:has(.public-site-header) .public-kas-page .insight-detail-table tbody tr td { display:block!important;width:100%!important;min-width:0!important;max-width:100%;height:auto!important;max-height:none!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important;text-overflow:clip!important;border:0!important;padding:0!important;line-height:1.45; }
-  body:has(.public-site-header) .public-kas-page .insight-detail-table tbody tr td:last-child { font-weight:700; }
-  .insight-detail-mobile-label { display:block;color:var(--muted);font-size:11px;font-weight:600;line-height:1.4; }
+  body:has(.public-site-header) .public-kas-page .insight-detail-table tbody { display:grid;min-width:0; }
+  body:has(.public-site-header) .public-kas-page .insight-detail-table tbody tr { display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;padding:10px 0;border-bottom:1px solid var(--border);min-width:0; }
+  body:has(.public-site-header) .public-kas-page .insight-detail-table tbody tr:last-child { border-bottom:0; }
+  body:has(.public-site-header) .public-kas-page .detail-table.insight-detail-table tbody tr td { display:block!important;width:auto!important;min-width:0!important;max-width:100%;height:auto!important;max-height:none!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important;text-overflow:clip!important;border:0!important;padding:0!important;line-height:1.45; }
+  body:has(.public-site-header) .public-kas-page .detail-table.insight-detail-table tbody tr td:first-child { flex:0 0 auto;width:auto!important;white-space:nowrap!important;color:var(--muted)!important;font-size:var(--font-small); }
+  body:has(.public-site-header) .public-kas-page .detail-table.insight-detail-table tbody tr td:nth-child(2) { flex:1 0 100%;order:1;width:100%!important; }
+  body:has(.public-site-header) .public-kas-page .detail-table.insight-detail-table tbody tr td:last-child { flex:0 1 auto;width:auto!important;margin-inline-start:auto;text-align:right!important;font-weight:700;font-variant-numeric:tabular-nums; }
 }
