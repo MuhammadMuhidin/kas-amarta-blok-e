@@ -176,3 +176,285 @@ body {
 :root[data-admin-theme="amoled"] .admin-summary-card-active {
   color: #000000 !important;
 }
+
+
+/* Admin-only visual direction: Atmospheric Glass, with quiet dashboard chrome.
+ * Inspired by Google Labs' Atmospheric Glass DESIGN.md and Unslop by
+ * Damir Sokolovsky (heydamir), CC BY 4.0.
+ * https://github.com/google-labs-code/design.md/blob/main/examples/atmospheric-glass/DESIGN.md
+ * https://github.com/heydamir/unslop
+ * Keep stored theme IDs, all layouts/actions and semantic states intact.
+ */
+:root[data-admin-theme] {
+  --admin-glass-canvas: var(--admin-bg);
+  --admin-glass-nav: var(--admin-bg);
+  --admin-glass-elevated: var(--admin-card);
+  --admin-glass-shadow: 0 8px 32px rgba(0,0,0,.08);
+  --admin-glass-blur: 0px;
+  --admin-glass-modal-blur: 0px;
+  --admin-radius-card: 16px;
+  --admin-radius-control: 12px;
+}
+
+:root[data-admin-theme="default"] {
+  --admin-bg: #f1f5f9;
+  --admin-text: #182333;
+  --admin-muted: #526174;
+  --admin-card: rgba(255,255,255,.78);
+  --admin-row: rgba(237,241,247,.88);
+  --admin-border: #cbd5e1;
+  --admin-input: rgba(255,255,255,.88);
+  --admin-button: #e7edf5;
+  --admin-primary: #345b82;
+  --admin-on-primary: #fff;
+  --admin-primary-soft: rgba(52,91,130,.12);
+  --admin-income: #2563eb;
+  --admin-success: #166534;
+  --admin-warning: #92400e;
+  --admin-expense: #b91c1c;
+  --admin-danger: #b91c1c;
+  --admin-glass-canvas: radial-gradient(ellipse at 100% 0%, #e5e6f1 0%, transparent 46%), linear-gradient(145deg,#e8eef6,#f1f5f9 65%);
+  --admin-glass-nav: rgba(245,248,252,.94);
+  --admin-glass-elevated: rgba(255,255,255,.96);
+  --admin-glass-blur: 20px;
+  --admin-glass-modal-blur: 40px;
+}
+
+:root[data-admin-theme="midnight"] {
+  --admin-bg: #020617;
+  --admin-text: #e2e8f0;
+  --admin-muted: #c4c7d2;
+  --admin-card: rgba(255,255,255,.10);
+  --admin-row: rgba(255,255,255,.06);
+  --admin-border: rgba(255,255,255,.20);
+  --admin-input: rgba(255,255,255,.10);
+  --admin-button: rgba(255,255,255,.10);
+  --admin-primary: #ffffff;
+  --admin-on-primary: #2f3131;
+  --admin-primary-soft: rgba(173,201,235,.16);
+  --admin-income: #adc9eb;
+  --admin-expense: #ffb4ab;
+  --admin-success: #86efac;
+  --admin-warning: #fde68a;
+  --admin-danger: #ffb4ab;
+  --admin-glass-canvas: radial-gradient(ellipse at 96% 0%, rgba(126,34,206,.15), transparent 42%), radial-gradient(ellipse at 8% 0%, rgba(30,58,138,.32), transparent 50%), radial-gradient(ellipse at 100% 100%, rgba(219,39,119,.08), transparent 35%), #0b1326;
+  --admin-glass-nav: rgba(19,27,46,.94);
+  --admin-glass-elevated: rgba(34,42,61,.97);
+  --admin-glass-blur: 20px;
+  --admin-glass-modal-blur: 40px;
+}
+
+:root[data-admin-theme="amoled"] {
+  --admin-glass-shadow: none;
+}
+
+:root[data-admin-theme] .admin-wrapper {
+  background: var(--admin-glass-canvas);
+  color: var(--admin-text);
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-admin-theme] .admin-card {
+  background: var(--admin-card);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-card);
+  box-shadow: var(--admin-glass-shadow);
+  padding: 20px;
+}
+
+/* Do not filter the main card: fixed dialogs are nested inside it.
+   Filter only leaf chrome/dialogs so viewport positioning stays intact. */
+:root[data-admin-theme] :is(.admin-tabs,.admin-mobile-topbar) {
+  background: var(--admin-glass-nav);
+  -webkit-backdrop-filter: blur(var(--admin-glass-blur));
+  backdrop-filter: blur(var(--admin-glass-blur));
+  box-shadow: none;
+}
+
+:root[data-admin-theme] .admin-tabs .admin-tab {
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  padding: 8px 12px !important;
+  font-weight: 500;
+  min-height: 36px;
+  box-shadow: none !important;
+}
+
+:root[data-admin-theme] .admin-tabs .admin-tab-active,
+:root[data-admin-theme] .admin-tabs .admin-tab-active:hover {
+  background: var(--admin-primary-soft) !important;
+  color: var(--admin-text) !important;
+  border-color: var(--admin-border) !important;
+  font-weight: 600;
+  filter: none;
+}
+
+:root[data-admin-theme] .admin-tabs .admin-tab:hover:not(.admin-tab-active) {
+  background: var(--admin-row) !important;
+}
+
+:root[data-admin-theme] .admin-title::before {
+  font-size: clamp(24px,3vw,32px);
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+
+:root[data-admin-theme] .admin-header::after {
+  font-weight: 400;
+}
+
+:root[data-admin-theme] :is(.admin-profile-link,.admin-mobile-menu-btn) {
+  font-weight: 600;
+  box-shadow: none;
+}
+
+:root[data-admin-theme] .admin-profile-avatar {
+  color: var(--admin-on-primary);
+  font-weight: 600;
+}
+
+:root[data-admin-theme] .admin-wrapper :is(h1,h2,h3,h4,h5,h6) {
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-form,.admin-summary-cards,.admin-monitor-grid) {
+  gap: 16px;
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-input,.admin-search-input) {
+  background: var(--admin-input);
+  border-radius: var(--admin-radius-control);
+  min-height: 44px;
+  color: var(--admin-text);
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-input,.admin-search-input)::placeholder {
+  color: var(--admin-muted);
+  opacity: 1;
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-btn,.admin-small-btn,.member-primary,.member-secondary) {
+  border-radius: var(--admin-radius-control);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+:root[data-admin-theme] .admin-wrapper .admin-btn {
+  min-height: 48px;
+}
+
+:root[data-admin-theme] :is(.admin-wrapper,.admin-tabs,.admin-mobile-topbar) :is(button,a,input,select,textarea):focus-visible {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 2px;
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-summary-card,.admin-status-card,.admin-selected-residents-card) {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-summary-card-active,.admin-subtab-active,.admin-checkbox-chip-active,.admin-deposit-chip-active) {
+  border-color: var(--admin-primary);
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-th,.activity-kicker,.admin-status-label) {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+:root[data-admin-theme] .admin-wrapper .admin-table {
+  background: transparent;
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-th,.admin-td) {
+  border-bottom: 1px solid var(--admin-border);
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-status-error,.admin-issue-text,.activity-status-error) {
+  color: var(--admin-danger);
+}
+
+:root[data-admin-theme] .admin-wrapper .activity-status-ready {
+  color: var(--admin-success);
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-deposit-status-paid,.activity-badge-success,.timeline-admin-photo-badge.ready) {
+  background: var(--admin-success-soft);
+  color: var(--admin-success);
+  border-color: var(--admin-border);
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-deposit-status-pending,.activity-badge-warning,.timeline-admin-photo-badge.warning) {
+  background: var(--admin-warning-soft);
+  color: var(--admin-warning);
+  border-color: var(--admin-border);
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.admin-deposit-status-missed,.activity-badge-error,.admin-error-box) {
+  background: var(--admin-danger-soft);
+  color: var(--admin-danger);
+  border-color: var(--admin-border);
+}
+
+:root[data-admin-theme] .admin-wrapper .activity-badge-info {
+  background: var(--admin-income-soft);
+  color: var(--admin-income);
+}
+
+:root[data-admin-theme] .admin-wrapper :is(.modal-box,.activity-modal,.member-edit-dialog) {
+  background: var(--admin-glass-elevated);
+  border-radius: 24px;
+  -webkit-backdrop-filter: blur(var(--admin-glass-modal-blur));
+  backdrop-filter: blur(var(--admin-glass-modal-blur));
+  box-shadow: 0 8px 32px rgba(0,0,0,.15);
+}
+
+:root[data-admin-theme] .admin-wrapper .activity-modal-header {
+  background: var(--admin-glass-elevated);
+}
+
+@media (min-width: 721px) {
+  :root[data-admin-theme] .admin-wrapper {
+    padding: 24px;
+  }
+  :root[data-admin-theme] .admin-tabs {
+    gap: 4px !important;
+    padding: 16px 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  :root[data-admin-theme] .admin-wrapper {
+    padding: 12px;
+  }
+  :root[data-admin-theme] .admin-card {
+    padding: 16px;
+  }
+  :root[data-admin-theme] .admin-tabs .admin-tab {
+    min-height: 44px;
+    white-space: normal;
+  }
+  :root[data-admin-theme] .admin-wrapper :is(.admin-form,.admin-summary-cards,.admin-monitor-grid) {
+    gap: 8px;
+  }
+  :root[data-admin-theme] .admin-wrapper :is(.admin-input,.admin-search-input) {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  :root[data-admin-theme] .admin-wrapper {
+    padding: 8px;
+  }
+  :root[data-admin-theme] .admin-card {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-admin-theme] :is(.admin-tabs,.admin-header,.admin-tab,.admin-subtab,.admin-summary-card,.admin-checkbox-chip) {
+    transition-duration: .01ms !important;
+  }
+}

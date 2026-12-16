@@ -383,7 +383,7 @@
 }
 
 .overview-hero-card-danger {
-  animation: overviewSoftPulse 1.8s ease-in-out infinite;
+  animation: none;
 }
 
 .overview-quick-action,
@@ -452,11 +452,11 @@
 }
 
 .summary-backup-delta-good {
-  animation: adminSoftSuccessPulse 1.6s ease-in-out 1;
+  animation: none;
 }
 
 .summary-backup-delta-bad {
-  animation: adminSoftDangerPulse 1.6s ease-in-out 1;
+  animation: none;
 }
 
 .summary-backup-modal-row {
@@ -499,7 +499,7 @@
 
 .monitoring-build-dot-error {
   background: #dc2626;
-  animation: adminSoftDangerPulse 1.6s ease-in-out infinite;
+  animation: none;
 }
 
 .monitoring-build-dot-loading {
@@ -606,7 +606,7 @@
 }
 
 .timeline-admin-photo-badge.warning {
-  animation: adminSoftWarningPulse 1.8s ease-in-out infinite;
+  animation: none;
 }
 
 .timeline-danger-btn:not(:disabled):hover {

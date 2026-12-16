@@ -10,9 +10,9 @@ import { getAdminAccessRoleInitials, getAdminAccessRoleLabel } from "@/lib/admin
 import styles from "@/app/admin/profile/profile.module.css";
 
 const themes = [
-  ["default", "Default", ["#f1f5f9", "#60a5fa", "#ffffff"]],
+  ["default", "Default", ["#e8eef6", "#345b82", "#ffffff"]],
   ["ledger", "Ledger", ["#fdf6e3", "#2f6f4e", "#fffaf0"]],
-  ["midnight", "Midnight", ["#020617", "#3b82f6", "#111827"]],
+  ["midnight", "Midnight", ["#0b1326", "#ffffff", "#222a3d"]],
   ["emerald", "Emerald", ["#ecfdf5", "#10b981", "#d1fae5"]],
   ["amoled", "AMOLED", ["#000000", "#ffffff", "#111111"]],
   ["hacker", "Hacker", ["#020b02", "#22c55e", "#14532d"]],
