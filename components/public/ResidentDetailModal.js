@@ -111,27 +111,10 @@ export default function ResidentDetailModal({
         {resident.paid && !resident.waived && !resident.notApplicable && (
           <button
             type="button"
-            className="public-primary-button"
+            className="public-primary-button public-resident-action"
             onClick={receiptError ? retryReceipt : handleDownloadReceipt}
             disabled={isLoading || (!receiptData && !receiptError)}
-            style={{
-              width: "100%",
-              padding: "14px 16px",
-              marginTop: 8,
-              background: "var(--primary)",
-              color: "var(--tab-active-text)",
-              border: "none",
-              borderRadius: 10,
-              fontSize: 15,
-              fontWeight: 700,
-              cursor: isLoading ? "not-allowed" : "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 10,
-              justifyContent: "center",
-              boxShadow: "none",
-              opacity: isLoading ? 0.7 : 1,
-            }}
+            style={{ marginTop: 8 }}
           >
             {isLoading ? "Memuat data kuitansi..." : receiptError ? "Coba Lagi" : "Unduh Kuitansi"}
           </button>

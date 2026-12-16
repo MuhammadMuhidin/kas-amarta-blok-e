@@ -218,7 +218,7 @@ export default function PaymentProofUploadForm({ resident, selectedPeriod, onSub
 
       <button
         type="submit"
-        style={{ ...submitButtonStyle, ...(blocked ? disabledButtonStyle : {}) }}
+        className="public-primary-button public-resident-action"
         disabled={blocked}
         aria-busy={submitting}
       >
@@ -256,7 +256,7 @@ const filePickerStyle = {
   padding: 10,
   minHeight: 54,
   borderRadius: 14,
-  border: "1px solid rgba(16, 185, 129, 0.35)",
+  border: "1px solid var(--border)",
   background: "var(--surface)",
   color: "var(--text)",
   textAlign: "left",
@@ -269,7 +269,7 @@ const filePickerButtonStyle = {
   padding: "9px 12px",
   borderRadius: 10,
   background: "var(--surface-soft)",
-  border: "1px solid rgba(16, 185, 129, 0.35)",
+  border: "1px solid var(--border)",
   color: "var(--primary)",
   fontWeight: 800,
 };
@@ -282,15 +282,3 @@ const fileNameStyle = {
   fontWeight: 700,
 };
 
-const submitButtonStyle = {
-  width: "100%",
-  minHeight: 54,
-  border: 0,
-  borderRadius: 14,
-  background: "var(--primary)",
-  color: "var(--tab-active-text)",
-  fontWeight: 900,
-  fontSize: 16,
-  cursor: "pointer",
-  boxShadow: "0 10px 22px rgba(16, 185, 129, 0.22)",
-};

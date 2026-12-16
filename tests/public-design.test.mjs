@@ -286,3 +286,17 @@ test("public header uses the existing residence emblem and a responsive readable
   assert.match(css,/\.public-brand-copy\s*\{[^}]*min-width:0/);
   assert.doesNotMatch(css.match(/\.public-brand\s*\{([^}]+)\}/)[1],/overflow:hidden|white-space:nowrap|text-overflow/);
 });
+
+test("resident receipt and proof submission use the same flat themed primary action",()=>{
+  const receipt=read("components/public/ResidentDetailModal.js");
+  const proof=read("components/public/PaymentProofUploadForm.js");
+  const css=read("app/public-design.css");
+  for(const source of [receipt,proof]) assert.match(source,/className="public-primary-button public-resident-action"/);
+  assert.doesNotMatch(proof,/submitButtonStyle|boxShadow|rgba\(16, 185, 129/);
+  assert.equal((proof.match(/border: "1px solid var\(--border\)"/g)||[]).length,2);
+  assert.match(proof,/type="submit"[\s\S]*?disabled=\{blocked\}/);
+  assert.match(receipt,/disabled=\{isLoading \|\| \(!receiptData && !receiptError\)\}/);
+  const rule=css.match(/\.public-primary-button\.public-resident-action\s*\{([^}]+)\}/)[1];
+  for(const property of ["width:100%","padding:14px 16px","border-radius:10px","background:var(--primary)","color:var(--tab-active-text)","font-size:15px","font-weight:700","box-shadow:none"]) assert.ok(rule.includes(property),property);
+  assert.doesNotMatch(rule,/gradient|rgba/);
+});
