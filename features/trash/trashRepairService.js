@@ -1,6 +1,7 @@
 import { generateId } from "@/lib/id";
 import { getAppConfig } from "@/lib/appConfig";
 import { recordAdminActivity } from "@/lib/adminActivity";
+import { getJakartaDateString } from "@/lib/localDate";
 import {
   findMemberById,
   findPaymentById,
@@ -96,7 +97,7 @@ export async function repairMissingTrashPayment({ supabase, req, paymentId }) {
   }
 
   const trashId = generateId("TRASH-");
-  const date = normalize(payment.date) || new Date().toISOString().slice(0, 10);
+  const date = normalize(payment.date) || getJakartaDateString();
 
   await insertTrash(supabase, {
     id: trashId,
@@ -177,7 +178,7 @@ export async function repairTrashReimbursement({ supabase, req, paymentId }) {
   }
 
   const cashflowId = generateId("CSFLOW-");
-  const date = normalize(payment.date) || new Date().toISOString().slice(0, 10);
+  const date = normalize(payment.date) || getJakartaDateString();
   const note = buildTrashReimbursementNote(payment.person_house, payment.period);
 
   await insertTrashReimbursementCashflow(supabase, {

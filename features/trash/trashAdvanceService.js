@@ -2,6 +2,7 @@ import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
 import { generateId } from "@/lib/id";
 import { getAppConfig } from "@/lib/appConfig";
 import { recordAdminActivity } from "@/lib/adminActivity";
+import { getJakartaDateString } from "@/lib/localDate";
 import {
   insertTrashAdvanceCashflows,
   loadTrashAdvanceData,
@@ -97,7 +98,7 @@ export async function advanceUnpaidTrash({ supabase, req, period }) {
     return { status: 400, body: { error: "Trash fee is not configured" } };
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getJakartaDateString();
   const data = await loadTrashAdvanceData(supabase);
   const paidPersonIds = getPaidTrashPersonIds({ payments: data.payments, trashRecords: data.trashRecords, period });
   const existingAdvanceRefs = getExistingAdvanceRefs(data.cashflows);
