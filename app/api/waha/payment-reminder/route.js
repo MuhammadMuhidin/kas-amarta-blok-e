@@ -3,6 +3,7 @@ import { recordAdminActivity } from "@/lib/adminActivity";
 import { getIntegrationConfigString } from "@/lib/integrationConfig";
 import { enforceRateLimit, RATE_LIMIT_SCOPES } from "@/lib/rateLimit";
 import { sendWaMessage } from "@/lib/waClient";
+import { getJakartaMonthKey } from "@/lib/localDate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ function normalize(value) {
 }
 
 function getCurrentPeriod() {
-  return new Date().toISOString().slice(0, 7);
+  return getJakartaMonthKey();
 }
 
 export async function POST(req) {
