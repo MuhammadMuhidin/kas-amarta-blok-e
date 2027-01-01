@@ -24,6 +24,7 @@ import {
   filterCashflows,
 } from "@/lib/public/publicCalculations";
 import { formatCashflowNote } from "@/lib/public/publicFormatters";
+import { getJakartaMonthShiftKey } from "@/lib/localDate";
 
 const perPagePay = 20;
 const perPageInsight = 5;
@@ -77,10 +78,7 @@ export default function PublicPageClient() {
   }
 
   const visiblePeriods = useMemo(() => {
-    const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
-    const cutoff = new Date(now);
-    cutoff.setMonth(cutoff.getMonth() - 5);
-    const cutoffStr = cutoff.toISOString().slice(0, 7);
+    const cutoffStr = getJakartaMonthShiftKey(new Date(), -5);
     return data.periods.filter((p) => p.slice(0, 7) >= cutoffStr).sort();
   }, [data.periods]);
 

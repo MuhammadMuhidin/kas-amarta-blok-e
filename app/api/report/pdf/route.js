@@ -1,4 +1,5 @@
 import { isWaivedPeriod } from "@/lib/paymentPeriods.mjs";
+import { getJakartaMonthKey } from "@/lib/localDate";
 import { getAppConfig } from "@/lib/appConfig";
 import { getReportSummary } from "@/lib/reportSummary";
 import { jsPDF } from "jspdf";
@@ -142,7 +143,7 @@ export async function GET(req) {
     const monthlyFee = Number(appConfig.monthly_fee || 0);
     const now = new Date();
     const jakartaTime = getJakartaTime();
-    const currentMonthKey = now.toISOString().slice(0, 7);
+    const currentMonthKey = getJakartaMonthKey(now);
 
     const doc = new jsPDF({
       orientation: "portrait",

@@ -1,6 +1,7 @@
 import { GET as getCashSummary } from "@/app/api/sheets/summary/route";
 import { getIntegrationConfigString } from "@/lib/integrationConfig";
 import { sendWaMessage } from "@/lib/waClient";
+import { getJakartaMonthKey } from "@/lib/localDate";
 
 const FALLBACK_PUBLIC_KAS_URL = "https://www.amarta-2-blok-e.my.id/kas";
 const money = (value) => `Rp${Number(value || 0).toLocaleString("id-ID")}`;
@@ -23,7 +24,7 @@ function getCurrentPeriod(data) {
   const periods = Array.isArray(data?.periods) ? data.periods : [];
   const currentPeriod = [...periods].sort((a, b) => a.localeCompare(b)).pop();
 
-  return currentPeriod || new Date().toISOString().slice(0, 7);
+  return currentPeriod || getJakartaMonthKey();
 }
 
 function getCurrentPeriodPayments(data) {
